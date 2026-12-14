@@ -23,7 +23,7 @@ Each module or library hosted in SUC is versioned, licensed (free or paid), and 
 | System | Code Name | Description |
 |---------|------------|--------------|
 | **SmagerUp Core** | `SUC` | Backend API that stores, secures, and licenses all JS modules. |
-| **SmagerUp Studio** | `SUS` | Frontend app builder that connects to SUC for modules and resources. |
+| **SmagerUp Client Studio** | `SUS` | Frontend app builder that connects to SUC for modules and resources. |
 
 ---
 
