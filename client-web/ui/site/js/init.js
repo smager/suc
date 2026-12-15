@@ -22,17 +22,17 @@
         ,async init() {
             this.loadCss("https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css");
             this.loadCss("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.0/css/all.min.css");
-            this.loadCss("css/site.css");
+            this.loadCss("ui/site/css/site.css");
             await this.loadScript("https://code.jquery.com/jquery-3.7.1.min.js");
             await this.loadScript("https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js");
-            await this.loadScript("js/su-core.js");
-            await this.loadScript("js/su-uiBuilder.js");
-            await this.loadScript("js/su-api.js");
-            await this.loadScript("js/su-route.js");
-            await su.router.load("js/su-routes.json");
+            await this.loadScript("ui/site/js/su-core.js");
+            await this.loadScript("ui/site/js/su-uiBuilder.js");
+            await this.loadScript("ui/site/js/su-api.js");
+            await this.loadScript("ui/site/js/su-route.js");
+            await su.router.load("ui/site/js/su-routes.json");
             
             su.router.start();
-            await this.loadScript("js/su-msgBox.js");
+            await this.loadScript("ui/site/js/su-msgBox.js");
 
             this.applyTheme();
         }

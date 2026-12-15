@@ -68,6 +68,7 @@
                 response = await fetch("p/404.html");
             const html = await response.text();
             const app = document.getElementById("app");
+            su.pageReady = null;
             app.innerHTML = html;
             // Execute scripts inside loaded html
             app.querySelectorAll("script").forEach(oldScript => {

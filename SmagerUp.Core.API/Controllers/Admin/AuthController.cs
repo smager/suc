@@ -13,6 +13,7 @@ public class AuthController : SucController
     private readonly AdminRepository _admin;
     private readonly TokenService _tokenService;
     private readonly IPasswordService _passwordService;
+    private const string DeveloperTypeValue = "SUC";
     const int _refreshTokenExpire= 7; // days
     const int _accessTokenExpire = 30; // mins
 
@@ -33,7 +34,7 @@ public class AuthController : SucController
 
         var user = await _admin.GetUser(p.UserName);
         if (user == null || !_passwordService.VerifyPassword(user.PasswordHash, p.Password))    return this.Fail(invalidCredentialsMsg);
-        TokenResponseDto tokens = _tokenService.GenerateTokens( string.Empty, user, _accessTokenExpire, _refreshTokenExpire);
+        TokenResponseDto tokens = _tokenService.GenerateTokens(string.Empty, user, _accessTokenExpire, _refreshTokenExpire, DeveloperTypeValue);
 
         return this.Success(
             new
@@ -41,6 +42,7 @@ public class AuthController : SucController
                 tokens,
                 user.UserId,
                 user.UserName,
+                DeveloperType = DeveloperTypeValue,
             },
             "User successfully Logged In.");
     }
@@ -64,7 +66,7 @@ public class AuthController : SucController
         if (user == null)
             return this.Fail("Invalid refresh token.");
 
-        var accessToken = _tokenService.GenerateAccessToken(string.Empty, user, _accessTokenExpire);
+        var accessToken = _tokenService.GenerateAccessToken(string.Empty, user, _accessTokenExpire, DeveloperTypeValue);
 
 
         return this.Success(

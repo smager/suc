@@ -23,6 +23,11 @@
 
         <div class="nav-body">
 
+            <a class="nav-item" href="#/suc-components" title="Components">
+                <i class="fa-solid fa-puzzle-piece"></i>
+                <span>Components</span>
+            </a>
+
             <a class="nav-item" title="Database Connections"> <i class="fa-solid fa-database"></i>
                <span > Database Connections </span>
             </a>
@@ -112,8 +117,8 @@
         <i class="fa-solid fa-bars"></i>
     </button>
     <div>
-        <h2>Dashboard</h2>
-        <small>Welcome back, Console User!</small>
+        <h2>SUC Developer Dashboard</h2>
+        <small id="dashboardWelcome">Welcome back, SUC Developer!</small>
     </div>
 
     <div class="top-right">
@@ -122,11 +127,11 @@
 
         <div class="user">
             <button class="btn btn-dark dropdown-toggle" data-bs-toggle="dropdown">
-                Console User
+                <span id="currentDeveloperName">SUC Developer</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="#">Account Settings</a></li>
-                <li><a class="dropdown-item text-danger" href="#">Logout</a></li>
+                <li><a class="dropdown-item text-danger" href="#/login" id="btnLogout">Logout</a></li>
             </ul>
         </div>
     </div>
@@ -182,6 +187,7 @@
     <div class="card">
     <h5>Quick Actions</h5>
     <div class="d-grid gap-3 mt-3">
+    <a class="btn btn-primary" href="#/suc-components">+ Create Component</a>
     <button class="btn btn-primary">+ New Database Connection</button>
     <button class="btn btn-primary">+ New Application</button>
     <button class="btn btn-outline-light">Invite Console User</button>
@@ -225,6 +231,26 @@
 </footer>
 <script>
 su.pageReady = function(){
+    const developerType = localStorage.getItem("developer_type");
+    if (developerType !== "SUC") {
+        location.hash = developerType === "SUS" ? "#/sus-dashboard" : "#/login";
+        return;
+    }
+
+    const developerName = localStorage.getItem("developer_name") || "SUC Developer";
+    document.getElementById("dashboardWelcome").textContent = `Welcome back, ${developerName}!`;
+    document.getElementById("currentDeveloperName").textContent = developerName;
+
+    document.getElementById("btnLogout").onclick = function(event) {
+        event.preventDefault();
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        localStorage.removeItem("user");
+        localStorage.removeItem("developer_type");
+        localStorage.removeItem("developer_name");
+        location.hash = "#/login";
+    };
+
     document
     .querySelectorAll(".nav-title")
     .forEach(title=>{

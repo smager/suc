@@ -15,7 +15,19 @@
 
                     </div>
 
+                    <div id="loginError" class="alert alert-danger d-none" role="alert"></div>
+
                     <form id="frmLogin">
+
+                        <div class="mb-3">
+                            <label class="form-label" for="selDeveloperType">
+                                Developer workspace
+                            </label>
+                            <select id="selDeveloperType" class="form-select">
+                                <option value="SUS">SUS Developer</option>
+                                <option value="SUC">SUC Developer</option>
+                            </select>
+                        </div>
 
                         <div class="mb-3">
 
@@ -121,70 +133,85 @@
 
 <script>
 
+async function getLoginConfig() {
+    let clientInfo = su.getClientConfig();
+
+    if (!clientInfo.apiUrl || !clientInfo.apiKey) {
+        const config = await su.loadConfig();
+        su.setClientConfig(config);
+        clientInfo = su.getClientConfig();
+    }
+
+    if (!clientInfo.apiUrl) {
+        throw new Error("The API URL is not configured.");
+    }
+
+    return clientInfo;
+}
+
 $("#frmLogin").on("submit", async function (e) {
 
     e.preventDefault();
+    $("#loginError").addClass("d-none").text("");
 
     try {
-
-        let payload = {
-
-            actionCode: "CLIENT_LOGIN",
-
-            parameters: {
-
-                UserName:
-                    $("#txtUserName").val(),
-
-                Password:
-                    $("#txtPassword").val()
-
-            }
-
+        const developerType = $("#selDeveloperType").val();
+        const clientInfo = await getLoginConfig();
+        const apiUrl = clientInfo.apiUrl.replace(/\/+$/, "");
+        const endpoint = developerType === "SUC"
+            ? "/admin/auth/login"
+            : "/client/auth/login";
+        const credentials = {
+            UserName: $("#txtUserName").val(),
+            Password: $("#txtPassword").val()
         };
 
-        let result = await $.ajax({
+        if (developerType === "SUS") {
+            if (!clientInfo.apiKey) {
+                throw new Error("The client API key is not configured.");
+            }
+            credentials.ApiKey = clientInfo.apiKey;
+        }
 
-            url:
-                API_URL,
-
-            method:
-                "POST",
-
-            contentType:
-                "application/json",
-
-            data:
-                JSON.stringify(payload)
-
+        const response = await fetch(`${apiUrl}${endpoint}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(credentials)
         });
+        const result = await response.json();
 
-        localStorage.setItem(
-            "access_token",
-            result.data.accessToken
-        );
+        if (!response.ok || !result.ok) {
+            throw new Error(result.msg || "Login failed.");
+        }
 
-        localStorage.setItem(
-            "refresh_token",
-            result.data.refreshToken
-        );
+        const auth = result.data;
+        if (auth.developerType !== developerType) {
+            throw new Error("The selected developer workspace does not match the account.");
+        }
 
-        localStorage.setItem(
-            "user",
-            JSON.stringify(result.data.user)
-        );
+        const tokens = auth.tokens;
+        if (!tokens?.accessToken || !tokens?.refreshToken) {
+            throw new Error("The login response did not contain valid tokens.");
+        }
 
-        location.hash =
-            "#/dashboard";
+        localStorage.setItem("access_token", tokens.accessToken);
+        localStorage.setItem("refresh_token", tokens.refreshToken);
+        localStorage.setItem("user", JSON.stringify({
+            userId: auth.userId,
+            userName: auth.userName
+        }));
+        localStorage.setItem("developer_type", auth.developerType);
+        localStorage.setItem("developer_name", auth.userName);
+
+        location.hash = `#/${auth.developerType.toLowerCase()}-dashboard`;
 
     }
+
     catch (ex) {
-
-        alert(
-            ex.responseJSON?.message ??
-            "Login failed."
-        );
-
+        const message = ex instanceof Error ? ex.message : "Login failed.";
+        $("#loginError").text(message).removeClass("d-none");
     }
 
 });

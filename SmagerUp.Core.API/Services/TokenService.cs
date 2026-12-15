@@ -18,10 +18,10 @@ public class TokenService
     }
 
 
-    public TokenResponseDto GenerateTokens(string ApiKey, User user, int accessTokenExpires, int refreshTokenExpires )
+    public TokenResponseDto GenerateTokens(string ApiKey, User user, int accessTokenExpires, int refreshTokenExpires, string developerType)
     {
-        var accessToken = GenerateAccessToken(ApiKey, user, accessTokenExpires);
-        var refreshToken = GenerateRefreshToken(ApiKey,user, refreshTokenExpires);
+        var accessToken = GenerateAccessToken(ApiKey, user, accessTokenExpires, developerType);
+        var refreshToken = GenerateRefreshToken(ApiKey, user, refreshTokenExpires, developerType);
 
         return (
                 new TokenResponseDto
@@ -37,11 +37,13 @@ public class TokenService
     }
 
 
-    public string GenerateAccessToken(string ApiKey, User user, int accessTokenExpires)
+    public string GenerateAccessToken(string ApiKey, User user, int accessTokenExpires, string developerType)
     {
         var claims = new[]
         {
             new Claim("TokenType", "Access"),
+            new Claim("DeveloperType", developerType),
+            new Claim(ClaimTypes.Role, developerType),
             new Claim("UserId", user.UserId.ToString()),
             new Claim("UserName", user.UserName),
             new Claim("ApiKey", ApiKey),
@@ -53,11 +55,13 @@ public class TokenService
         return GenerateJwtToken(claims,DateTime.UtcNow.AddMinutes(accessTokenExpires));
     }
 
-    public string GenerateRefreshToken(string ApiKey, User user, int refreshTokenExpires)
+    public string GenerateRefreshToken(string ApiKey, User user, int refreshTokenExpires, string developerType)
     {
         var claims = new[]
         {
             new Claim("TokenType", "Refresh"),
+            new Claim("DeveloperType", developerType),
+            new Claim(ClaimTypes.Role, developerType),
             new Claim("UserId", user.UserId.ToString()),
             new Claim("UserName", user.UserName),
             new Claim("ApiKey", ApiKey),

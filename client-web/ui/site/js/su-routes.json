@@ -39,5 +39,21 @@
     {
         "page": "dashboard",
         "view": "dashboard"
+    },
+    {
+        "page": "suc-dashboard",
+        "view": "dashboard"
+    },
+    {
+        "page": "sus-dashboard",
+        "view": "sus-dashboard"
+    },
+    {
+        "page": "sus-components",
+        "view": "components"
+    },
+    {
+        "page": "suc-components",
+        "view": "components"
     }
 ]

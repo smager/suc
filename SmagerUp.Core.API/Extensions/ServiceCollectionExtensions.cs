@@ -2,6 +2,7 @@
 using SmagerUp.Core.API.Data;
 using SmagerUp.Core.API.Data.Admin;
 using SmagerUp.Core.API.Data.Client;
+using SmagerUp.Core.API.Data.Components;
 using SmagerUp.Core.API.Services;
 
 namespace SmagerUp.Core.API.Extensions;
@@ -20,6 +21,7 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IClientDataRepository, ClientDataRepository>();
         services.AddScoped<ICoreDataRepository, AdminDataRepository>();
+        services.AddScoped<ComponentRepository>();
 
         //security
         services.AddSingleton<TokenService>();

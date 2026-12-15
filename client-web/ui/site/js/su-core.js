@@ -17,10 +17,19 @@
 
         },
          async loadConfig() {
-            const response =
-                await fetch(
-                    `config.json?v=${Date.now()}`
-                );
+            const isLocalHost = ["localhost", "127.0.0.1"].includes(location.hostname);
+            let response;
+
+            if (isLocalHost) {
+                response = await fetch(`config.local.json?v=${Date.now()}`);
+                if (response.status === 404)
+                    response = null;
+                else if (!response.ok)
+                    throw new Error("Unable to load local config.json");
+            }
+
+            if (!response)
+                response = await fetch(`config.json?v=${Date.now()}`);
 
             if (!response.ok) {
                 throw new Error(
