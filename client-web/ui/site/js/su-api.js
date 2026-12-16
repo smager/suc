@@ -1,4 +1,23 @@
 (function (global) {
+    const componentActionCodes = {
+        SUC: {
+            list: "CO-8A55-0F5C",
+            resources: "CO-4625-315E",
+            copy: "CO-F2FC-F489",
+            detail: "CO-92E3-A9EB",
+            save: "CO-FA81-9F8D",
+            delete: "CO-E8BD-B580"
+        },
+        SUS: {
+            list: "CO-D916-A64A",
+            resources: "CO-E80D-893C",
+            copy: "CO-DFF9-663D",
+            detail: "CO-3D66-8DF2",
+            save: "CO-88B4-6F8E",
+            delete: "CO-5D1A-B796"
+        }
+    };
+
     const buildHeaders = () => {
 
         const headers = {
@@ -87,17 +106,17 @@
         }
 
         ,async listComponents(workspace) {
-            const result = await this.requestComponentAction(workspace, "COMPONENT-STUDIO-LIST");
+            const result = await this.requestComponentAction(workspace, "list");
             return this.componentRows(result, 0);
         }
 
         ,async listComponentResources(workspace) {
-            const result = await this.requestComponentAction(workspace, "COMPONENT-STUDIO-RESOURCES");
+            const result = await this.requestComponentAction(workspace, "resources");
             return this.componentRows(result, 0);
         }
 
         ,async getComponentResourceForCopy(workspace, resourceId) {
-            const result = await this.requestComponentAction(workspace, "COMPONENT-STUDIO-COPY", { resourceId });
+            const result = await this.requestComponentAction(workspace, "copy", { resourceId });
             const resource = this.componentRows(result, 0)[0];
             if (!resource)
                 throw new Error("Shared resource not found.");
@@ -105,11 +124,11 @@
         }
 
         ,async createComponent(workspace, request) {
-            return await this.requestComponentAction(workspace, "COMPONENT-STUDIO-SAVE", { payload: request });
+            return await this.requestComponentAction(workspace, "save", request);
         }
 
         ,async getComponent(workspace, componentId) {
-            const result = await this.requestComponentAction(workspace, "COMPONENT-STUDIO-DETAIL", { componentId });
+            const result = await this.requestComponentAction(workspace, "detail", { componentId });
             const component = this.componentRows(result, 0)[0];
             if (!component)
                 throw new Error("Component not found.");
@@ -121,11 +140,11 @@
         }
 
         ,async updateComponent(workspace, componentId, request) {
-            return await this.requestComponentAction(workspace, "COMPONENT-STUDIO-SAVE", { componentId, payload: request });
+            return await this.requestComponentAction(workspace, "save", { ...request, componentId });
         }
 
         ,async deleteComponent(workspace, componentId, name) {
-            return await this.requestComponentAction(workspace, "COMPONENT-STUDIO-DELETE", { componentId, name });
+            return await this.requestComponentAction(workspace, "delete", { componentId, name });
         }
 
         ,componentRows(result, index) {
@@ -134,8 +153,11 @@
             return result[index];
         }
 
-        ,async requestComponentAction(workspace, actionCode, parameters = {}) {
+        ,async requestComponentAction(workspace, action, parameters = {}) {
             const url = this.getComponentDataUrl(workspace);
+            const actionCode = componentActionCodes[workspace]?.[action];
+            if (!actionCode)
+                throw new Error("The component action is not configured.");
             const send = () => fetch(url, {
                 method: "POST",
                 headers: buildHeaders(),

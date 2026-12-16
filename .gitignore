@@ -8,4 +8,12 @@
 /SmagerUp.Core.API/Properties
 /SmagerUp.Core.API/Properties
 /client-web/ui/vendor
-/backup
+/backup/*
+!/backup/scripts/
+/backup/scripts/*
+!/backup/scripts/AddComponentResourceSequence.sql
+!/backup/scripts/AddComponentIncludeSequence.sql
+!/backup/scripts/ComponentActions.sql
+!/backup/scripts/RegisterComponentActions.sql
+!/backup/scripts/TestComponentActions.sql
+/client-web/config.site.local.json

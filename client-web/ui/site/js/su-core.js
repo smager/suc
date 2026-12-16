@@ -18,15 +18,12 @@
         },
          async loadConfig() {
             const isLocalHost = ["localhost", "127.0.0.1"].includes(location.hostname);
-            let response;
-
-            if (isLocalHost) {
-                response = await fetch(`config.local.json?v=${Date.now()}`);
-                if (response.status === 404)
-                    response = null;
-                else if (!response.ok)
-                    throw new Error("Unable to load local config.json");
-            }
+            const override = isLocalHost ? "config.local.json" : "config.site.local.json";
+            let response = await fetch(`${override}?v=${Date.now()}`);
+            if (response.status === 404)
+                response = null;
+            else if (!response.ok)
+                throw new Error(`Unable to load ${override}`);
 
             if (!response)
                 response = await fetch(`config.json?v=${Date.now()}`);

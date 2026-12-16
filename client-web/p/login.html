@@ -134,13 +134,9 @@
 <script>
 
 async function getLoginConfig() {
-    let clientInfo = su.getClientConfig();
-
-    if (!clientInfo.apiUrl || !clientInfo.apiKey) {
-        const config = await su.loadConfig();
-        su.setClientConfig(config);
-        clientInfo = su.getClientConfig();
-    }
+    const config = await su.loadConfig();
+    su.setClientConfig(config);
+    const clientInfo = su.getClientConfig();
 
     if (!clientInfo.apiUrl) {
         throw new Error("The API URL is not configured.");

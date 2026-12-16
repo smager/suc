@@ -32,7 +32,8 @@ Each module or library hosted in SUC is versioned, licensed (free or paid), and 
 Components use `POST /suc/data/execute` or `POST /sus/data/execute`. The old
 `/admin` and `/client` API routes are no longer available. Apply
 `AddResourceSharing.sql`, `AddExternalTypeToIncludes.sql`, and
-`AddComponentResourceSequence.sql` before installing the component actions.
+`AddComponentResourceSequence.sql`, and `AddComponentIncludeSequence.sql`
+before installing the component actions.
 
 Run the following from the repository root for each database, replacing the
 server, database, and audit user ID. For SUC use the variables shown; for SUS
@@ -57,4 +58,21 @@ newly registered by sync are disabled so they are not exposed through the data
 API. Registration refuses to run if an active action references a missing
 procedure, and preserves existing deleted-action audit fields. Run it for each
 SUS database as well as the SUC database.
+
+Sync generates an `ActionCode` only when it is empty; existing generated codes
+are retained. After registration, read the six `ComponentStudio` action codes
+from each database and update `componentActionCodes` in
+`client-web/ui/site/js/su-api.js`. Codes differ between databases, so each
+deployed UI must use the codes for its SUC and SUS databases.
+
+Component save requests pass fields directly in `parameters`. The `resources`
+and `includes` parameters are arrays; `BuildParameters` serializes each array
+for the stored procedure, which saves the component and its lists atomically.
+Resource and include sequence numbers are optional; lower numbers appear first
+and unnumbered entries follow.
+
+For a non-local site, `client-web/config.site.local.json` can override
+`config.json` with site-specific `ApiUrl` and `ApiKey` values. This file is
+gitignored but is readable by browsers; do not put server secrets in it.
+Localhost continues to use `config.local.json` when present.
 
