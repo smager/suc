@@ -3,7 +3,7 @@
          version: "1.0.0"
         ,config: {
              baseUrl    : window.location.origin  + "/#/"
-            //,executeUrl : "/client/data/execute"            
+            //,executeUrl : "/sus/data/execute"
         }
 
         ,ready(fn) {

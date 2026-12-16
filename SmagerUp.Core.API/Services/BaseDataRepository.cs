@@ -68,6 +68,10 @@ public abstract class BaseDataRepository {
         {
             foreach (var item in request.Parameters)
             {
+                if (userId != Guid.Empty &&
+                    string.Equals(item.Key.TrimStart('@', ':', '?'), "UserId", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 object value = item.Value;
 
                 if (value is JsonElement json)

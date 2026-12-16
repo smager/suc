@@ -1,8 +1,7 @@
 ﻿using Microsoft.AspNetCore.DataProtection;
 using SmagerUp.Core.API.Data;
-using SmagerUp.Core.API.Data.Admin;
-using SmagerUp.Core.API.Data.Client;
-using SmagerUp.Core.API.Data.Components;
+using SmagerUp.Core.API.Data.Suc;
+using SmagerUp.Core.API.Data.Sus;
 using SmagerUp.Core.API.Services;
 
 namespace SmagerUp.Core.API.Extensions;
@@ -14,14 +13,13 @@ public static class ServiceCollectionExtensions
 
         //data
 
-        services.AddScoped<AdminDbContext>(); // Register AdminDbContext as scoped
-        services.AddScoped<IClientDbResolver, ClientDbContext>();
-        services.AddScoped<ClientRepository>();
-        services.AddScoped<AdminRepository>();
+        services.AddScoped<SucDbContext>(); // Register SucDbContext as scoped
+        services.AddScoped<ISusDbResolver, SusDbContext>();
+        services.AddScoped<SusRepository>();
+        services.AddScoped<SucRepository>();
 
-        services.AddScoped<IClientDataRepository, ClientDataRepository>();
-        services.AddScoped<ICoreDataRepository, AdminDataRepository>();
-        services.AddScoped<ComponentRepository>();
+        services.AddScoped<ISusDataRepository, SusDataRepository>();
+        services.AddScoped<ISucDataRepository, SucDataRepository>();
 
         //security
         services.AddSingleton<TokenService>();

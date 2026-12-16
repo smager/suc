@@ -38,7 +38,7 @@
                     ? Object.values(result.errors).flat().join(" ")
                     : "";
                 throw new Error(
-                    validationErrors || result?.msg || result?.title || `HTTP ${res.status}`
+                    validationErrors || result?.errMsg || result?.msg || result?.title || `HTTP ${res.status}`
                 );
             }
 
@@ -70,8 +70,9 @@
         },
 
         async execute(request,endpoint=null) {
-            let url = "/client/data/execute";            
-            if(endpoint && endpoint=="admin") url = "/admin/data/execute";         
+            if (endpoint !== null && endpoint !== "suc" && endpoint !== "sus")
+                throw new Error("The developer workspace is not recognized.");
+            const url = endpoint === "suc" ? "/suc/data/execute" : "/sus/data/execute";
 
             var clientInfo = su.getClientConfig();
             return await this.post(
@@ -86,48 +87,64 @@
         }
 
         ,async listComponents(workspace) {
-            return await this.requestComponents(this.getComponentsUrl(workspace), "GET");
+            const result = await this.requestComponentAction(workspace, "COMPONENT-STUDIO-LIST");
+            return this.componentRows(result, 0);
         }
 
         ,async listComponentResources(workspace) {
-            const url = `${this.getComponentsUrl(workspace)}/resources`;
-            return await this.requestComponents(url, "GET");
+            const result = await this.requestComponentAction(workspace, "COMPONENT-STUDIO-RESOURCES");
+            return this.componentRows(result, 0);
         }
 
         ,async getComponentResourceForCopy(workspace, resourceId) {
-            const url = `${this.getComponentsUrl(workspace)}/resources/${encodeURIComponent(resourceId)}`;
-            return await this.requestComponents(url, "GET");
+            const result = await this.requestComponentAction(workspace, "COMPONENT-STUDIO-COPY", { resourceId });
+            const resource = this.componentRows(result, 0)[0];
+            if (!resource)
+                throw new Error("Shared resource not found.");
+            return resource;
         }
 
         ,async createComponent(workspace, request) {
-            return await this.requestComponents(this.getComponentsUrl(workspace), "POST", request);
+            return await this.requestComponentAction(workspace, "COMPONENT-STUDIO-SAVE", { payload: request });
         }
 
         ,async getComponent(workspace, componentId) {
-            const url = `${this.getComponentsUrl(workspace)}/${encodeURIComponent(componentId)}`;
-            return await this.requestComponents(url, "GET");
+            const result = await this.requestComponentAction(workspace, "COMPONENT-STUDIO-DETAIL", { componentId });
+            const component = this.componentRows(result, 0)[0];
+            if (!component)
+                throw new Error("Component not found.");
+            return {
+                ...component,
+                resources: this.componentRows(result, 1),
+                includes: this.componentRows(result, 2)
+            };
         }
 
         ,async updateComponent(workspace, componentId, request) {
-            const url = `${this.getComponentsUrl(workspace)}/${encodeURIComponent(componentId)}`;
-            return await this.requestComponents(url, "PUT", request);
+            return await this.requestComponentAction(workspace, "COMPONENT-STUDIO-SAVE", { componentId, payload: request });
         }
 
         ,async deleteComponent(workspace, componentId, name) {
-            const url = `${this.getComponentsUrl(workspace)}/${encodeURIComponent(componentId)}`;
-            return await this.requestComponents(url, "DELETE", { name });
+            return await this.requestComponentAction(workspace, "COMPONENT-STUDIO-DELETE", { componentId, name });
         }
 
-        ,async requestComponents(url, method, data) {
+        ,componentRows(result, index) {
+            if (!Array.isArray(result) || !Array.isArray(result[index]))
+                throw new Error("The component action returned an invalid response.");
+            return result[index];
+        }
+
+        ,async requestComponentAction(workspace, actionCode, parameters = {}) {
+            const url = this.getComponentDataUrl(workspace);
             const send = () => fetch(url, {
-                method,
+                method: "POST",
                 headers: buildHeaders(),
-                ...(data === undefined ? {} : { body: JSON.stringify(data) })
+                body: JSON.stringify({ actionCode, parameters })
             });
 
             let response = await send();
             if (response.status === 401) {
-                await this.refreshComponentAccessToken(url);
+                await this.refreshComponentAccessToken(workspace);
                 response = await send();
                 if (response.status === 401)
                     throw new Error("Your session has expired. Please sign in again.");
@@ -135,11 +152,13 @@
 
             const result = await this.readResponse(response);
             if (!result.ok)
-                throw new Error(result.msg || "The component request could not be completed.");
-            return result.data;
+                throw new Error(result.errMsg || result.msg || "The component request could not be completed.");
+            if (result.result === null || result.result === undefined)
+                throw new Error("The component action returned an empty response.");
+            return result.result;
         }
 
-        ,async refreshComponentAccessToken(url) {
+        ,async refreshComponentAccessToken(workspace) {
             const refreshToken = localStorage.getItem("refresh_token");
             if (!refreshToken)
                 throw new Error("Your session has expired. Please sign in again.");
@@ -148,9 +167,7 @@
             if (!clientInfo.apiUrl)
                 throw new Error("The API URL is not configured.");
 
-            const endpoint = url.includes("/admin/components")
-                ? "/admin/auth/refresh-token"
-                : "/client/auth/refresh-token";
+            const endpoint = workspace === "SUC" ? "/suc/auth/refresh-token" : "/sus/auth/refresh-token";
             const response = await this.post(
                 clientInfo.apiUrl.replace(/\/+$/, "") + endpoint,
                 { refreshToken }
@@ -161,15 +178,15 @@
             localStorage.setItem("access_token", response.data.accessToken);
         }
 
-        ,getComponentsUrl(workspace) {
+        ,getComponentDataUrl(workspace) {
             const clientInfo = su.getClientConfig();
             if (!clientInfo.apiUrl)
                 throw new Error("The API URL is not configured.");
 
             const endpoint = workspace === "SUC"
-                ? "/admin/components"
+                ? "/suc/data/execute"
                 : workspace === "SUS"
-                    ? "/client/components"
+                    ? "/sus/data/execute"
                     : null;
 
             if (!endpoint)
@@ -183,7 +200,7 @@
             if( refreshToken == null ) location.replace("/login.html");
             var clientInfo = su.getClientConfig();
             refreshToken = await this.post(
-                clientInfo.apiUrl + "/client/refresh-token",
+                clientInfo.apiUrl + "/sus/auth/refresh-token",
                 { refreshToken: refreshToken }
             );
             localStorage.setItem("8dsfgjm3450f", refreshToken);

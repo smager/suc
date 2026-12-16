@@ -159,8 +159,8 @@ $("#frmLogin").on("submit", async function (e) {
         const clientInfo = await getLoginConfig();
         const apiUrl = clientInfo.apiUrl.replace(/\/+$/, "");
         const endpoint = developerType === "SUC"
-            ? "/admin/auth/login"
-            : "/client/auth/login";
+            ? "/suc/auth/login"
+            : "/sus/auth/login";
         const credentials = {
             UserName: $("#txtUserName").val(),
             Password: $("#txtPassword").val()

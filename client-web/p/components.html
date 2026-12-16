@@ -93,13 +93,25 @@
                 </div>
 
                 <hr class="my-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                     <div>
                         <h6 class="mb-1">Resources</h6>
-                        <small class="text-muted">Every component needs at least one resource. You can create one or reuse a shared resource.</small>
                     </div>
-                    <button id="addResource" class="btn btn-outline-primary" type="button">Add resource</button>
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="form-label mb-0" for="resourceTypeFilter">Resource type</label>
+                        <select id="resourceTypeFilter" class="form-select" aria-label="Filter resources by type">
+                            <option value="">All types</option>
+                            <option value="html">HTML</option>
+                            <option value="js">JavaScript</option>
+                            <option value="css">CSS</option>
+                            <option value="json">JSON</option>
+                            <option value="xml">XML</option>
+                            <option value="txt">Text</option>
+                        </select>
+                        <button id="addResource" class="btn btn-outline-primary text-nowrap" type="button">Add resource</button>
+                    </div>
                 </div>
+                <small class="text-muted d-block mb-3">Sequence is optional: lower numbers come first; unnumbered resources come last.</small>
                 <div id="resourceList"></div>
 
                 <hr class="my-4">
@@ -116,6 +128,28 @@
                 <button id="cancelComponentForm" class="btn btn-outline-secondary" type="button">Cancel</button>
                 <button id="saveComponent" class="btn btn-primary" type="submit" form="componentForm">Create component</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="removeResourceModal" tabindex="-1" aria-labelledby="removeResourceTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="removeResourceForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="removeResourceTitle">Remove resource?</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>This removes the resource from this component when you save; it does not delete the resource itself. Local includes that reference it must be updated or removed. To confirm, type <strong id="removeResourceName"></strong> exactly.</p>
+                    <label class="form-label" for="removeResourceNameInput">Resource name</label>
+                    <input id="removeResourceNameInput" class="form-control" autocomplete="off" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button id="confirmRemoveResource" type="submit" class="btn btn-danger" disabled>Remove resource</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -217,6 +251,7 @@ su.pageReady = function() {
     };
 
     const resourceList = document.getElementById("resourceList");
+    const resourceTypeFilter = document.getElementById("resourceTypeFilter");
     const includeList = document.getElementById("includeList");
     const status = document.getElementById("componentStatus");
     const form = document.getElementById("componentForm");
@@ -227,6 +262,10 @@ su.pageReady = function() {
     const saveButton = document.getElementById("saveComponent");
     const cancelComponentFormButton = document.getElementById("cancelComponentForm");
     const closeComponentModalButton = document.getElementById("closeComponentModal");
+    const removeResourceModalElement = document.getElementById("removeResourceModal");
+    const removeResourceModal = new bootstrap.Modal(removeResourceModalElement, { backdrop: "static", keyboard: false });
+    const removeResourceNameInput = document.getElementById("removeResourceNameInput");
+    const confirmRemoveResourceButton = document.getElementById("confirmRemoveResource");
     const unshareModalElement = document.getElementById("unshareResourceModal");
     const unshareModal = new bootstrap.Modal(unshareModalElement, { backdrop: "static", keyboard: false });
     const unshareNameInput = document.getElementById("unshareResourceNameInput");
@@ -242,6 +281,7 @@ su.pageReady = function() {
     const closeDeleteButton = document.getElementById("closeComponentDelete");
     const deleteError = document.getElementById("deleteComponentError");
     let editingComponentId = null;
+    let pendingRemoveResource = null;
     let pendingDeleteComponent = null;
     let pendingUnshareAction = null;
     let availableResources = [];
@@ -342,6 +382,10 @@ su.pageReady = function() {
                 <div class="col-md-2">
                     <label class="form-label">Resource version</label>
                     <input class="form-control resource-version" type="number" min="1" step="1" value="1" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Sequence no.</label>
+                    <input class="form-control resource-sequence" type="number" min="1" max="2147483647" step="1" placeholder="Optional">
                 </div>
                 <div class="col-md-3">
                     <div class="form-check mt-4">
@@ -445,6 +489,7 @@ su.pageReady = function() {
                 ? selectedResource.resourceBody || ""
                 : "";
             updateLocalResourceOptions();
+            updateResourceFilter();
         }
 
         createCopyCheckbox.addEventListener("change", async function() {
@@ -478,6 +523,7 @@ su.pageReady = function() {
                 row.querySelector(".resource-body").value = copiedResource.resourceBody;
                 row.querySelector(".resource-is-shared").checked = false;
                 updateLocalResourceOptions();
+                updateResourceFilter();
             }
             catch (error) {
                 createCopyCheckbox.checked = false;
@@ -529,6 +575,7 @@ su.pageReady = function() {
                 sharedCheckbox.checked = false;
                 applyResourceSource();
                 updateLocalResourceOptions();
+                updateResourceFilter();
             });
         });
 
@@ -558,6 +605,7 @@ su.pageReady = function() {
                 }
             }
             applyResourceSource();
+            updateResourceFilter();
         });
         existingResourceSelect.addEventListener("change", function() {
             const selectedResource = availableResources.find(
@@ -567,13 +615,17 @@ su.pageReady = function() {
             applyResourceSource();
         });
         row.querySelector(".remove-resource").onclick = function() {
-            if (resourceList.children.length > 1) {
-                row.remove();
-                updateLocalResourceOptions();
-            }
+            const name = row.querySelector(".resource-name").value.trim() || "unnamed resource";
+            pendingRemoveResource = { row, name };
+            document.getElementById("removeResourceName").textContent = name;
+            removeResourceNameInput.value = "";
+            confirmRemoveResourceButton.disabled = true;
+            removeResourceModal.show();
         };
         row.querySelector(".resource-name").addEventListener("input", updateLocalResourceOptions);
+        row.querySelector(".resource-type").addEventListener("change", updateResourceFilter);
         resourceList.appendChild(row);
+        row.querySelector(".resource-sequence").value = resource?.sequenceNo ?? "";
         if (resource?.resourceId) {
             sourceSelect.value = resource.isShared ? "existing" : "new";
             if (resource.isShared)
@@ -582,15 +634,18 @@ su.pageReady = function() {
             row.querySelector(".resource-is-shared").checked = resource.isShared;
             applySelectedResource(resource, true);
         }
+        else if (resourceTypeFilter.value) {
+            row.querySelector(".resource-type").value = resourceTypeFilter.value;
+        }
         applyResourceSource();
-        updateResourceRemoveButtons();
         updateLocalResourceOptions();
+        updateResourceFilter();
     }
 
-    function updateResourceRemoveButtons() {
-        const buttons = resourceList.querySelectorAll(".remove-resource");
-        buttons.forEach(button => {
-            button.disabled = buttons.length === 1;
+    function updateResourceFilter() {
+        resourceList.querySelectorAll(".resource-entry").forEach(row => {
+            row.classList.toggle("d-none",
+                !!resourceTypeFilter.value && row.querySelector(".resource-type").value !== resourceTypeFilter.value);
         });
     }
 
@@ -849,7 +904,6 @@ su.pageReady = function() {
             component.resources.forEach((resource, index) => {
                 addResource(resource);
             });
-            updateResourceRemoveButtons();
             updateLocalResourceOptions();
 
             includeList.replaceChildren();
@@ -900,6 +954,7 @@ su.pageReady = function() {
         componentModal.show();
     };
     document.getElementById("addResource").onclick = addResource;
+    resourceTypeFilter.addEventListener("change", updateResourceFilter);
     document.getElementById("addInclude").onclick = addInclude;
     cancelComponentFormButton.onclick = function() {
         componentModal.hide();
@@ -911,6 +966,34 @@ su.pageReady = function() {
         document.getElementById("componentName").focus();
     });
     componentModalElement.addEventListener("hidden.bs.modal", resetComponentForm);
+    removeResourceModalElement.addEventListener("shown.bs.modal", function() {
+        removeResourceNameInput.focus();
+    });
+    removeResourceNameInput.addEventListener("input", function() {
+        confirmRemoveResourceButton.disabled = !pendingRemoveResource ||
+            removeResourceNameInput.value !== pendingRemoveResource.name;
+    });
+    document.getElementById("removeResourceForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+        if (!pendingRemoveResource || removeResourceNameInput.value !== pendingRemoveResource.name)
+            return;
+
+        const { row, name } = pendingRemoveResource;
+        const hasLocalIncludes = Array.from(includeList.querySelectorAll(".include-entry")).some(include =>
+            include.querySelector(".include-kind").value === "resource" &&
+            include.querySelector(".include-resource").value === name
+        );
+        row.remove();
+        updateLocalResourceOptions();
+        if (hasLocalIncludes)
+            setFormStatus("Update or remove local includes that referenced the removed resource before saving.", "warning");
+        removeResourceModal.hide();
+    });
+    removeResourceModalElement.addEventListener("hide.bs.modal", function() {
+        pendingRemoveResource = null;
+        removeResourceNameInput.value = "";
+        confirmRemoveResourceButton.disabled = true;
+    });
     unshareModalElement.addEventListener("shown.bs.modal", function() {
         unshareNameInput.focus();
     });
@@ -978,6 +1061,14 @@ su.pageReady = function() {
         deleteError.textContent = "";
         deleteError.classList.add("d-none");
     });
+    form.addEventListener("invalid", function(event) {
+        const row = event.target.closest(".resource-entry");
+        if (row && row.classList.contains("d-none")) {
+            resourceTypeFilter.value = "";
+            updateResourceFilter();
+            setFormStatus("All resource types are shown so you can correct the highlighted field.", "warning");
+        }
+    }, true);
     form.addEventListener("submit", async function(event) {
         event.preventDefault();
         status.classList.add("d-none");
@@ -1000,6 +1091,9 @@ su.pageReady = function() {
                             ? ""
                             : row.querySelector(".resource-body").value,
                         resourceVersion: Number(row.querySelector(".resource-version").value),
+                        sequenceNo: row.querySelector(".resource-sequence").value === ""
+                            ? null
+                            : Number(row.querySelector(".resource-sequence").value),
                         isShared: row.querySelector(".resource-is-shared").checked
                     };
                 });

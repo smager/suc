@@ -5,7 +5,7 @@
     const token = su.router.params.token;
 
     var clientInfo = su.getClientConfig();
-    let data = await su.api.post(clientInfo.apiUrl + "/admin/verify-email", { token: token });
+    let data = await su.api.post(clientInfo.apiUrl + "/suc/verify-email", { token: token });
     if(data && data.ok && data.result.isActivated){
         var _loginLink = su.config.baseUrl + "login";    
         var _body = await su.getTemplate("p/templates/welcome-email.html", 

@@ -1,7 +1,7 @@
 ﻿using Microsoft.IdentityModel.Tokens;
 using SmagerUp.Core.API.DTOs;
 using SmagerUp.Core.API.Models;
-using SmagerUp.Core.API.Models.Client;
+using SmagerUp.Core.API.Models.Sus;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;

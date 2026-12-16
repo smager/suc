@@ -27,3 +27,34 @@ Each module or library hosted in SUC is versioned, licensed (free or paid), and 
 
 ---
 
+## Component database actions
+
+Components use `POST /suc/data/execute` or `POST /sus/data/execute`. The old
+`/admin` and `/client` API routes are no longer available. Apply
+`AddResourceSharing.sql`, `AddExternalTypeToIncludes.sql`, and
+`AddComponentResourceSequence.sql` before installing the component actions.
+
+Run the following from the repository root for each database, replacing the
+server, database, and audit user ID. For SUC use the variables shown; for SUS
+use `Prefix "su_"`, `HasPrice "0"`, and
+`PriceExpression "CAST(0 AS decimal(10,2))"`.
+
+```powershell
+$vars = @(
+    ':setvar Prefix ""',
+    ':setvar HasPrice "1"',
+    ':setvar PriceExpression "c.Price"',
+    ':setvar SyncUserId "<audit-user-guid>"'
+)
+$sql = $vars + (Get-Content .\backup\scripts\ComponentActions.sql) +
+    (Get-Content .\backup\scripts\RegisterComponentActions.sql)
+$sql | sqlcmd -S '<server>' -E -C -d '<database>' -b
+if ($LASTEXITCODE -ne 0) { throw 'Component action installation failed.' }
+```
+
+Registration runs `Actions_sync` or `su_Actions_sync`. Any unrelated procedures
+newly registered by sync are disabled so they are not exposed through the data
+API. Registration refuses to run if an active action references a missing
+procedure, and preserves existing deleted-action audit fields. Run it for each
+SUS database as well as the SUC database.
+
