@@ -1,0 +1,1143 @@
+<div class="layout">
+    <div class="sidebar">
+        <div class="logo">
+            <a href="/">SmagerUp</a>
+        </div>
+        <div class="nav-group open">
+            <div class="nav-title">
+                <span>Workspace</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+            <div class="nav-body">
+                <a id="appsDashboardLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a id="appsComponentsLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-puzzle-piece"></i>
+                    <span>Components</span>
+                </a>
+                <a id="appsResourcesLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-file-code"></i>
+                    <span>Resources</span>
+                </a>
+                <a id="appsNavLink" class="nav-item active" href="#">
+                    <i class="fa-solid fa-cubes"></i>
+                    <span>Applications</span>
+                </a>
+                <a id="appsDbConnectionsLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-database"></i>
+                    <span>Database Connections</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-content">
+        <header class="topbar">
+            <button id="appsSidebarToggle" class="btn btn-link btn-sidebar-toggle fs-4 p-0 me-3" aria-label="Toggle sidebar">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div>
+                <h2>Applications</h2>
+                <small id="appsWelcome">Manage registered applications and their database connections.</small>
+            </div>
+            <div class="top-right">
+                <div class="user">
+                    <button class="btn btn-dark dropdown-toggle" data-bs-toggle="dropdown">
+                        <span id="appsDeveloperName">Developer</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item text-danger" href="#/login" id="appsLogout">Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+            <div id="appStatus" class="alert d-none" role="status" aria-live="polite"></div>
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <input id="appSearchInput" class="form-control w-auto" type="search" placeholder="Search applications..." aria-label="Search applications">
+                    <select id="appEnvFilter" class="form-select w-auto" aria-label="Filter applications by environment">
+                        <option value="">All environments</option>
+                        <option value="D">Development</option>
+                        <option value="T">Test</option>
+                        <option value="S">Staging</option>
+                        <option value="P">Production</option>
+                    </select>
+                </div>
+                <button id="createAppButton" class="btn btn-primary d-none" type="button">
+                    <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> New Application
+                </button>
+            </div>
+
+            <section id="savedAppsSection" class="mb-4">
+                <div id="appList" aria-live="polite"></div>
+            </section>
+
+            <section id="appConnectionsPanel" class="card d-none">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <div>
+                        <h5 class="mb-1">
+                            <i class="fa-solid fa-database me-2" aria-hidden="true"></i>
+                            Database Connections — <span id="selectedAppNameTitle"></span>
+                        </h5>
+                        <small class="text-muted">Encrypted database connections registered under this application.</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button id="createAppConnectionButton" class="btn btn-primary" type="button">
+                            <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> New Database Connection
+                        </button>
+                        <button id="closeAppConnectionsPanel" class="btn btn-outline-secondary d-none" type="button">Close</button>
+                    </div>
+                </div>
+                <div id="appConnectionStatus" class="alert d-none" role="status" aria-live="polite"></div>
+                <div id="appConnectionList" aria-live="polite"></div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- Create / Edit Application Modal -->
+<div class="modal fade" id="appModal" tabindex="-1" aria-labelledby="appFormTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="appFormTitle">New Application</h5>
+                <button id="closeAppModal" type="button" class="btn-close" aria-label="Close"></button>
+            </div>
+            <form id="appForm" class="modal-body d-block">
+                <div id="appFormStatus" class="alert d-none" role="alert" aria-live="polite"></div>
+                <div class="mb-3">
+                    <label class="form-label" for="appNameInput">Application name</label>
+                    <input id="appNameInput" class="form-control" maxlength="50" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="appEnvInput">Environment</label>
+                    <select id="appEnvInput" class="form-select" required>
+                        <option value="D">Development (D)</option>
+                        <option value="T">Test (T)</option>
+                        <option value="S">Staging (S)</option>
+                        <option value="P">Production (P)</option>
+                    </select>
+                </div>
+                <div id="appApiKeyReadonlyWrap" class="mb-3 d-none">
+                    <label class="form-label" for="appApiKeyReadonly">API Key</label>
+                    <input id="appApiKeyReadonly" class="form-control font-monospace" readonly>
+                    <small class="text-muted">Generated automatically when the application is created.</small>
+                </div>
+                <div class="form-check">
+                    <input id="appActiveInput" class="form-check-input" type="checkbox" checked>
+                    <label class="form-check-label" for="appActiveInput">Active</label>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button id="cancelAppForm" class="btn btn-outline-secondary" type="button">Cancel</button>
+                <button id="saveAppButton" class="btn btn-primary" type="submit" form="appForm">Create application</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Application Confirmation Modal -->
+<div class="modal fade" id="deleteAppModal" tabindex="-1" aria-labelledby="deleteAppTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="deleteAppForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteAppTitle">Delete application?</h5>
+                    <button id="closeAppDelete" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body d-block">
+                    <p>Deleting an application disables it<span id="deleteAppConnWarn" class="d-none"> and removes its <strong id="deleteAppConnCount"></strong> database connection(s)</span>. To confirm, type <strong id="deleteAppName"></strong> exactly.</p>
+                    <label class="form-label" for="deleteAppNameInput">Application name</label>
+                    <input id="deleteAppNameInput" class="form-control" autocomplete="off" required>
+                    <div id="deleteAppError" class="alert alert-danger d-none mt-3 mb-0" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button id="cancelAppDelete" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button id="confirmAppDelete" type="submit" class="btn btn-danger" disabled>
+                        <i class="fa-solid fa-xmark me-1" aria-hidden="true"></i> Delete application
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Create / Edit Database Connection Modal (under Selected Application) -->
+<div class="modal fade" id="appDbConnModal" tabindex="-1" aria-labelledby="appDbConnFormTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="appDbConnFormTitle">New Database Connection</h5>
+                <button id="closeAppDbConnModal" type="button" class="btn-close" aria-label="Close"></button>
+            </div>
+            <form id="appDbConnForm" class="modal-body d-block">
+                <div id="appDbConnFormStatus" class="alert d-none" role="alert" aria-live="polite"></div>
+                <p class="mb-3">Application: <strong id="appDbConnAppLabel"></strong>. The connection string is encrypted via <code>/app/encrypt</code> before saving.</p>
+
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <label class="form-label" for="appDbConnName">Connection name</label>
+                        <input id="appDbConnName" class="form-control" maxlength="100" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="appDbConnEnv">Environment</label>
+                        <select id="appDbConnEnv" class="form-select" required>
+                            <option value="D">Development (D)</option>
+                            <option value="T">Test (T)</option>
+                            <option value="S">Staging (S)</option>
+                            <option value="P">Production (P)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label d-block">Connection string input mode</label>
+                        <div class="btn-group" role="group" aria-label="Connection string input mode">
+                            <input type="radio" class="btn-check" name="appDbConnMode" id="appDbConnModeBuilder" value="builder" checked>
+                            <label class="btn btn-outline-primary" for="appDbConnModeBuilder">Connection Builder</label>
+                            <input type="radio" class="btn-check" name="appDbConnMode" id="appDbConnModeRaw" value="raw">
+                            <label class="btn btn-outline-primary" for="appDbConnModeRaw">Raw Connection String</label>
+                        </div>
+                    </div>
+
+                    <div id="appDbConnBuilderFields" class="col-12">
+                        <div class="row g-3 border rounded p-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="appDbConnServer">Server / Instance</label>
+                                <input id="appDbConnServer" class="form-control" maxlength="200" placeholder="e.g. SmagerUp\EXPRESS2022">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="appDbConnDatabase">Database name</label>
+                                <input id="appDbConnDatabase" class="form-control" maxlength="200" placeholder="e.g. SmagerUpClientDb">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="appDbConnAuthType">Authentication</label>
+                                <select id="appDbConnAuthType" class="form-select">
+                                    <option value="trusted">Trusted Connection (Windows Auth)</option>
+                                    <option value="sql">SQL Server Login</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <div class="form-check mb-2">
+                                    <input id="appDbConnTrustCert" class="form-check-input" type="checkbox" checked>
+                                    <label class="form-check-label" for="appDbConnTrustCert">TrustServerCertificate=True</label>
+                                </div>
+                            </div>
+                            <div id="appDbConnSqlAuthFields" class="col-12 d-none">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="appDbConnSqlUser">SQL Username</label>
+                                        <input id="appDbConnSqlUser" class="form-control" maxlength="128" autocomplete="off">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="appDbConnSqlPassword">SQL Password</label>
+                                        <input id="appDbConnSqlPassword" class="form-control" type="password" autocomplete="new-password">
+                                        <small id="appDbConnPasswordHelp" class="text-muted d-none">Leave blank to keep the existing encrypted connection string (if server, database, and auth did not change).</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="appDbConnPreview">Connection string preview (password masked)</label>
+                                <input id="appDbConnPreview" class="form-control font-monospace" readonly>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="appDbConnRawFields" class="col-12 d-none">
+                        <label class="form-label" for="appDbConnRawInput">Connection string</label>
+                        <textarea id="appDbConnRawInput" class="form-control font-monospace" rows="3" placeholder="Server=SmagerUp\EXPRESS2022;Database=SmagerUpClientDb;Trusted_Connection=True;TrustServerCertificate=True;"></textarea>
+                        <small id="appDbConnRawHelp" class="text-muted d-none">Leave blank to keep the existing encrypted connection string, or enter a new connection string to replace it.</small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input id="appDbConnPrimary" class="form-check-input" type="checkbox">
+                            <label class="form-check-label" for="appDbConnPrimary">Set as Primary Connection</label>
+                        </div>
+                        <small class="text-muted">Syncs the encrypted connection string to this application's primary runtime connection.</small>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check">
+                            <input id="appDbConnActive" class="form-check-input" type="checkbox" checked>
+                            <label class="form-check-label" for="appDbConnActive">Active</label>
+                        </div>
+                    </div>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button id="cancelAppDbConnForm" class="btn btn-outline-secondary" type="button">Cancel</button>
+                <button id="saveAppDbConnButton" class="btn btn-primary" type="submit" form="appDbConnForm">Create connection</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Database Connection Confirmation Modal -->
+<div class="modal fade" id="deleteAppDbConnModal" tabindex="-1" aria-labelledby="deleteAppDbConnTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="deleteAppDbConnForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteAppDbConnTitle">Delete database connection?</h5>
+                    <button id="closeAppDbConnDelete" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body d-block">
+                    <p>Deleting a database connection removes it from this application. To confirm, type <strong id="deleteAppDbConnName"></strong> exactly.</p>
+                    <label class="form-label" for="deleteAppDbConnNameInput">Connection name</label>
+                    <input id="deleteAppDbConnNameInput" class="form-control" autocomplete="off" required>
+                    <div id="deleteAppDbConnError" class="alert alert-danger d-none mt-3 mb-0" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button id="cancelAppDbConnDelete" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button id="confirmAppDbConnDelete" type="submit" class="btn btn-danger" disabled>
+                        <i class="fa-solid fa-xmark me-1" aria-hidden="true"></i> Delete connection
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer class="footer">
+    <div class="footer-content">
+        <span>SmagerUp application workspace</span>
+    </div>
+</footer>
+
+<script>
+su.pageReady = function() {
+    const workspace = su.router.current().page.name === "suc-applications" ? "SUC" : "SUS";
+    const isSuc = workspace === "SUC";
+    const developerType = localStorage.getItem("developer_type");
+    const dashboardRoute = isSuc ? "#/suc-dashboard" : "#/sus-dashboard";
+
+    if (developerType !== workspace) {
+        location.hash = developerType === "SUC"
+            ? "#/suc-dashboard"
+            : developerType === "SUS"
+                ? "#/sus-dashboard"
+                : "#/login";
+        return;
+    }
+
+    document.getElementById("appsDashboardLink").href = dashboardRoute;
+    document.getElementById("appsComponentsLink").href = `#/${workspace.toLowerCase()}-components`;
+    document.getElementById("appsResourcesLink").href = `#/${workspace.toLowerCase()}-resources`;
+    document.getElementById("appsNavLink").href = `#/${workspace.toLowerCase()}-applications`;
+    document.getElementById("appsDbConnectionsLink").href = `#/${workspace.toLowerCase()}-database-connections`;
+    document.getElementById("appsDeveloperName").textContent =
+        localStorage.getItem("developer_name") || `${workspace} Developer`;
+
+    if (isSuc) {
+        document.getElementById("createAppButton").classList.remove("d-none");
+        document.getElementById("closeAppConnectionsPanel").classList.remove("d-none");
+    }
+    else {
+        document.getElementById("appsWelcome").textContent = "View your application and manage its database connections.";
+    }
+
+    document.getElementById("appsLogout").onclick = function(event) {
+        event.preventDefault();
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        localStorage.removeItem("user");
+        localStorage.removeItem("developer_type");
+        localStorage.removeItem("developer_name");
+        location.hash = "#/login";
+    };
+
+    document.querySelectorAll(".nav-title").forEach(title => {
+        title.onclick = function() {
+            this.parentElement.classList.toggle("open");
+        };
+    });
+
+    const layout = document.querySelector(".layout");
+    document.getElementById("appsSidebarToggle").onclick = function() {
+        layout.classList.toggle("collapsed");
+    };
+
+    const envLabels = { D: "Development", T: "Test", S: "Staging", P: "Production" };
+    const envBadgeClass = { D: "text-bg-info", T: "text-bg-warning", S: "text-bg-primary", P: "text-bg-danger" };
+
+    const appStatus = document.getElementById("appStatus");
+    const appList = document.getElementById("appList");
+    const appSearchInput = document.getElementById("appSearchInput");
+    const appEnvFilter = document.getElementById("appEnvFilter");
+
+    const appModalElement = document.getElementById("appModal");
+    const appModal = new bootstrap.Modal(appModalElement, { backdrop: "static", keyboard: false });
+    const appForm = document.getElementById("appForm");
+    const appFormStatus = document.getElementById("appFormStatus");
+    const appNameInput = document.getElementById("appNameInput");
+    const appEnvInput = document.getElementById("appEnvInput");
+    const appApiKeyReadonlyWrap = document.getElementById("appApiKeyReadonlyWrap");
+    const appApiKeyReadonly = document.getElementById("appApiKeyReadonly");
+    const appActiveInput = document.getElementById("appActiveInput");
+    const saveAppButton = document.getElementById("saveAppButton");
+    const cancelAppFormButton = document.getElementById("cancelAppForm");
+    const closeAppModalButton = document.getElementById("closeAppModal");
+
+    const deleteAppModalElement = document.getElementById("deleteAppModal");
+    const deleteAppModal = new bootstrap.Modal(deleteAppModalElement, { backdrop: "static", keyboard: false });
+    const deleteAppNameInput = document.getElementById("deleteAppNameInput");
+    const confirmAppDeleteButton = document.getElementById("confirmAppDelete");
+    const cancelAppDeleteButton = document.getElementById("cancelAppDelete");
+    const closeAppDeleteButton = document.getElementById("closeAppDelete");
+    const deleteAppError = document.getElementById("deleteAppError");
+    const deleteAppConnWarn = document.getElementById("deleteAppConnWarn");
+    const deleteAppConnCount = document.getElementById("deleteAppConnCount");
+
+    const connectionsPanel = document.getElementById("appConnectionsPanel");
+    const selectedAppNameTitle = document.getElementById("selectedAppNameTitle");
+    const appConnectionStatus = document.getElementById("appConnectionStatus");
+    const appConnectionList = document.getElementById("appConnectionList");
+
+    const dbConnModalElement = document.getElementById("appDbConnModal");
+    const dbConnModal = new bootstrap.Modal(dbConnModalElement, { backdrop: "static", keyboard: false });
+    const dbConnForm = document.getElementById("appDbConnForm");
+    const dbConnFormStatus = document.getElementById("appDbConnFormStatus");
+    const dbConnAppLabel = document.getElementById("appDbConnAppLabel");
+    const dbConnName = document.getElementById("appDbConnName");
+    const dbConnEnv = document.getElementById("appDbConnEnv");
+    const dbConnModeBuilder = document.getElementById("appDbConnModeBuilder");
+    const dbConnModeRaw = document.getElementById("appDbConnModeRaw");
+    const dbConnBuilderFields = document.getElementById("appDbConnBuilderFields");
+    const dbConnRawFields = document.getElementById("appDbConnRawFields");
+    const dbConnServer = document.getElementById("appDbConnServer");
+    const dbConnDatabase = document.getElementById("appDbConnDatabase");
+    const dbConnAuthType = document.getElementById("appDbConnAuthType");
+    const dbConnTrustCert = document.getElementById("appDbConnTrustCert");
+    const dbConnSqlAuthFields = document.getElementById("appDbConnSqlAuthFields");
+    const dbConnSqlUser = document.getElementById("appDbConnSqlUser");
+    const dbConnSqlPassword = document.getElementById("appDbConnSqlPassword");
+    const dbConnPasswordHelp = document.getElementById("appDbConnPasswordHelp");
+    const dbConnPreview = document.getElementById("appDbConnPreview");
+    const dbConnRawInput = document.getElementById("appDbConnRawInput");
+    const dbConnRawHelp = document.getElementById("appDbConnRawHelp");
+    const dbConnPrimary = document.getElementById("appDbConnPrimary");
+    const dbConnActive = document.getElementById("appDbConnActive");
+    const saveDbConnButton = document.getElementById("saveAppDbConnButton");
+    const cancelDbConnButton = document.getElementById("cancelAppDbConnForm");
+    const closeDbConnButton = document.getElementById("closeAppDbConnModal");
+
+    const deleteConnModalElement = document.getElementById("deleteAppDbConnModal");
+    const deleteConnModal = new bootstrap.Modal(deleteConnModalElement, { backdrop: "static", keyboard: false });
+    const deleteConnNameInput = document.getElementById("deleteAppDbConnNameInput");
+    const confirmConnDeleteButton = document.getElementById("confirmAppDbConnDelete");
+    const cancelConnDeleteButton = document.getElementById("cancelAppDbConnDelete");
+    const closeConnDeleteButton = document.getElementById("closeAppDbConnDelete");
+    const deleteConnError = document.getElementById("deleteAppDbConnError");
+
+    let allApps = [];
+    let editingApp = null;
+    let pendingDeleteApp = null;
+    let selectedApp = null;
+    let editingConn = null;
+    let pendingDeleteConn = null;
+
+    function setAlert(el, message, kind) {
+        el.textContent = message;
+        el.className = `alert alert-${kind}`;
+        el.classList.remove("d-none");
+    }
+
+    function buildConnectionString(maskPassword) {
+        const server = dbConnServer.value.trim();
+        const database = dbConnDatabase.value.trim();
+        const auth = dbConnAuthType.value;
+        const trust = dbConnTrustCert.checked;
+        if (!server && !database)
+            return "";
+        const parts = [
+            `Server=${server}`,
+            `Database=${database}`
+        ];
+        if (auth === "trusted") {
+            parts.push("Trusted_Connection=True");
+        }
+        else {
+            const user = dbConnSqlUser.value.trim();
+            const pwd = dbConnSqlPassword.value;
+            parts.push(`User Id=${user}`);
+            parts.push(`Password=${maskPassword ? (pwd ? "********" : "(unchanged)") : pwd}`);
+        }
+        parts.push(`TrustServerCertificate=${trust ? "True" : "False"}`);
+        return parts.join(";") + ";";
+    }
+
+    function syncDbConnModeUi() {
+        const isBuilder = dbConnModeBuilder.checked;
+        const isSql = dbConnAuthType.value === "sql";
+        const isEditing = editingConn !== null;
+
+        dbConnBuilderFields.classList.toggle("d-none", !isBuilder);
+        dbConnRawFields.classList.toggle("d-none", isBuilder);
+        dbConnSqlAuthFields.classList.toggle("d-none", !isBuilder || !isSql);
+
+        dbConnServer.required = isBuilder;
+        dbConnDatabase.required = isBuilder;
+        dbConnSqlUser.required = isBuilder && isSql;
+        dbConnSqlPassword.required = isBuilder && isSql && !isEditing;
+        dbConnRawInput.required = !isBuilder && !isEditing;
+
+        dbConnPasswordHelp.classList.toggle("d-none", !isEditing);
+        dbConnRawHelp.classList.toggle("d-none", !isEditing);
+        dbConnPreview.value = isBuilder ? buildConnectionString(true) : "";
+    }
+
+    function renderApps() {
+        const query = appSearchInput.value.trim().toLowerCase();
+        const env = appEnvFilter.value;
+        const apps = allApps.filter(app => {
+            if (query && !app.appName.toLowerCase().includes(query))
+                return false;
+            if (env && (app.environment || "").toUpperCase() !== env)
+                return false;
+            return true;
+        });
+
+        appList.replaceChildren();
+        if (!apps.length) {
+            const empty = document.createElement("div");
+            empty.className = "alert alert-light border";
+            empty.textContent = allApps.length
+                ? "No applications match the current filter."
+                : "No applications have been registered yet.";
+            appList.appendChild(empty);
+            return;
+        }
+
+        const tableWrapper = document.createElement("div");
+        tableWrapper.className = "table-responsive";
+        const table = document.createElement("table");
+        table.className = "table table-striped table-hover align-middle mb-0";
+        table.innerHTML = `
+            <thead>
+                <tr>
+                    <th scope="col">Application</th>
+                    <th scope="col">Environment</th>
+                    <th scope="col">API Key</th>
+                    <th scope="col">Database Connections</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>`;
+        const tbody = table.querySelector("tbody");
+
+        apps.forEach(app => {
+            const row = document.createElement("tr");
+            if (selectedApp && selectedApp.appId === app.appId)
+                row.classList.add("table-primary");
+
+            const nameCell = document.createElement("th");
+            nameCell.scope = "row";
+            nameCell.textContent = app.appName;
+
+            const envCell = document.createElement("td");
+            const envCode = (app.environment || "D").toUpperCase();
+            const envBadge = document.createElement("span");
+            envBadge.className = `badge ${envBadgeClass[envCode] || "text-bg-secondary"}`;
+            envBadge.textContent = envLabels[envCode] || envCode;
+            envCell.appendChild(envBadge);
+
+            const keyCell = document.createElement("td");
+            const keyWrap = document.createElement("div");
+            keyWrap.className = "d-inline-flex align-items-center gap-2";
+            const keyCode = document.createElement("code");
+            keyCode.textContent = app.apiKey || "";
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "btn btn-sm btn-outline-secondary";
+            copyBtn.title = "Copy API Key";
+            copyBtn.setAttribute("aria-label", `Copy API key for ${app.appName}`);
+            copyBtn.innerHTML = `<i class="fa-regular fa-copy" aria-hidden="true"></i>`;
+            copyBtn.onclick = async function() {
+                try {
+                    await navigator.clipboard.writeText(app.apiKey || "");
+                    setAlert(appStatus, `Copied API key for "${app.appName}".`, "success");
+                }
+                catch {
+                    setAlert(appStatus, "Unable to copy API key to clipboard.", "warning");
+                }
+            };
+            keyWrap.append(keyCode, copyBtn);
+            keyCell.appendChild(keyWrap);
+
+            const connCell = document.createElement("td");
+            const connBadge = document.createElement("span");
+            connBadge.className = "badge text-bg-secondary";
+            connBadge.textContent = `${app.connectionCount ?? 0} connection(s)`;
+            connCell.appendChild(connBadge);
+
+            const statusCell = document.createElement("td");
+            const statusBadge = document.createElement("span");
+            statusBadge.className = app.isActive ? "badge text-bg-success" : "badge text-bg-secondary";
+            statusBadge.textContent = app.isActive ? "Active" : "Inactive";
+            statusCell.appendChild(statusBadge);
+
+            const actionsCell = document.createElement("td");
+            actionsCell.className = "text-end";
+            const actions = document.createElement("div");
+            actions.className = "d-inline-flex gap-2";
+
+            const dbBtn = document.createElement("button");
+            dbBtn.type = "button";
+            dbBtn.className = "btn btn-sm btn-outline-info";
+            dbBtn.title = `Database Connections for ${app.appName}`;
+            dbBtn.innerHTML = `<i class="fa-solid fa-database me-1" aria-hidden="true"></i> Connections`;
+            dbBtn.onclick = function() {
+                openAppConnections(app);
+            };
+            actions.appendChild(dbBtn);
+
+            if (isSuc) {
+                const editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "btn btn-sm btn-outline-primary";
+                editBtn.title = `Edit ${app.appName}`;
+                editBtn.setAttribute("aria-label", `Edit ${app.appName}`);
+                editBtn.innerHTML = `<i class="fa-solid fa-pencil" aria-hidden="true"></i>`;
+                editBtn.onclick = function() {
+                    openEditApp(app);
+                };
+
+                const deleteBtn = document.createElement("button");
+                deleteBtn.type = "button";
+                deleteBtn.className = "btn btn-sm btn-outline-danger";
+                deleteBtn.title = `Delete ${app.appName}`;
+                deleteBtn.setAttribute("aria-label", `Delete ${app.appName}`);
+                deleteBtn.innerHTML = `<i class="fa-solid fa-xmark" aria-hidden="true"></i>`;
+                deleteBtn.onclick = function() {
+                    openDeleteApp(app);
+                };
+
+                actions.append(editBtn, deleteBtn);
+            }
+
+            actionsCell.appendChild(actions);
+            row.append(nameCell, envCell, keyCell, connCell, statusCell, actionsCell);
+            tbody.appendChild(row);
+        });
+
+        tableWrapper.appendChild(table);
+        appList.appendChild(tableWrapper);
+    }
+
+    function renderAppConnections(connections) {
+        appConnectionList.replaceChildren();
+        if (!connections.length) {
+            const empty = document.createElement("div");
+            empty.className = "alert alert-light border mb-0";
+            empty.textContent = "No database connections configured for this application yet. Click \"New Database Connection\" to add one.";
+            appConnectionList.appendChild(empty);
+            return;
+        }
+
+        const tableWrapper = document.createElement("div");
+        tableWrapper.className = "table-responsive";
+        const table = document.createElement("table");
+        table.className = "table table-striped table-hover align-middle mb-0";
+        table.innerHTML = `
+            <thead>
+                <tr>
+                    <th scope="col">Connection Name</th>
+                    <th scope="col">Environment</th>
+                    <th scope="col">Target / Mode</th>
+                    <th scope="col">Authentication</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>`;
+        const tbody = table.querySelector("tbody");
+
+        connections.forEach(conn => {
+            const row = document.createElement("tr");
+
+            const nameCell = document.createElement("th");
+            nameCell.scope = "row";
+            const nameSpan = document.createElement("span");
+            nameSpan.textContent = conn.connectionName;
+            nameCell.appendChild(nameSpan);
+            if (conn.isPrimary) {
+                const primaryBadge = document.createElement("span");
+                primaryBadge.className = "badge text-bg-primary ms-2";
+                primaryBadge.textContent = "Primary";
+                nameCell.appendChild(primaryBadge);
+            }
+
+            const envCell = document.createElement("td");
+            const envCode = (conn.environment || "D").toUpperCase();
+            const envBadge = document.createElement("span");
+            envBadge.className = `badge ${envBadgeClass[envCode] || "text-bg-secondary"}`;
+            envBadge.textContent = envLabels[envCode] || envCode;
+            envCell.appendChild(envBadge);
+
+            const targetCell = document.createElement("td");
+            targetCell.textContent = conn.inputMode === "builder"
+                ? `${conn.serverName || ""} / ${conn.databaseName || ""}`
+                : "Raw Connection String (Encrypted)";
+
+            const authCell = document.createElement("td");
+            if (conn.inputMode === "raw") {
+                authCell.textContent = "Custom";
+            }
+            else if (conn.authType === "sql") {
+                authCell.textContent = `SQL Login (${conn.sqlUserName || ""})`;
+            }
+            else {
+                authCell.textContent = "Trusted Connection";
+            }
+
+            const statusCell = document.createElement("td");
+            const statusBadge = document.createElement("span");
+            statusBadge.className = conn.isActive ? "badge text-bg-success" : "badge text-bg-secondary";
+            statusBadge.textContent = conn.isActive ? "Active" : "Inactive";
+            statusCell.appendChild(statusBadge);
+
+            const actionsCell = document.createElement("td");
+            actionsCell.className = "text-end";
+            const actions = document.createElement("div");
+            actions.className = "d-inline-flex gap-2";
+
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "btn btn-sm btn-outline-primary";
+            editBtn.title = `Edit ${conn.connectionName}`;
+            editBtn.setAttribute("aria-label", `Edit ${conn.connectionName}`);
+            editBtn.innerHTML = `<i class="fa-solid fa-pencil" aria-hidden="true"></i>`;
+            editBtn.onclick = function() {
+                openEditDbConn(conn.connectionId, editBtn);
+            };
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.type = "button";
+            deleteBtn.className = "btn btn-sm btn-outline-danger";
+            deleteBtn.title = `Delete ${conn.connectionName}`;
+            deleteBtn.setAttribute("aria-label", `Delete ${conn.connectionName}`);
+            deleteBtn.innerHTML = `<i class="fa-solid fa-xmark" aria-hidden="true"></i>`;
+            deleteBtn.onclick = function() {
+                openDeleteDbConn(conn);
+            };
+
+            actions.append(editBtn, deleteBtn);
+            actionsCell.appendChild(actions);
+            row.append(nameCell, envCell, targetCell, authCell, statusCell, actionsCell);
+            tbody.appendChild(row);
+        });
+
+        tableWrapper.appendChild(table);
+        appConnectionList.appendChild(tableWrapper);
+    }
+
+    async function openAppConnections(app) {
+        selectedApp = app;
+        selectedAppNameTitle.textContent = app.appName;
+        connectionsPanel.classList.remove("d-none");
+        appConnectionStatus.classList.add("d-none");
+        renderApps();
+        appConnectionList.textContent = "Loading database connections...";
+        try {
+            const connections = await su.api.listDbConnections(workspace, app.appId);
+            renderAppConnections(connections);
+            connectionsPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        catch (error) {
+            appConnectionList.textContent = error instanceof Error ? error.message : "Unable to load database connections.";
+        }
+    }
+
+    function resetAppForm() {
+        editingApp = null;
+        appForm.reset();
+        appEnvInput.value = "D";
+        appActiveInput.checked = true;
+        appApiKeyReadonlyWrap.classList.add("d-none");
+        appApiKeyReadonly.value = "";
+        document.getElementById("appFormTitle").textContent = "New Application";
+        saveAppButton.textContent = "Create application";
+        appFormStatus.textContent = "";
+        appFormStatus.classList.add("d-none");
+        saveAppButton.disabled = false;
+        cancelAppFormButton.disabled = false;
+        closeAppModalButton.disabled = false;
+    }
+
+    function openEditApp(app) {
+        resetAppForm();
+        editingApp = app;
+        appNameInput.value = app.appName;
+        appEnvInput.value = (app.environment || "D").toUpperCase();
+        appActiveInput.checked = !!app.isActive;
+        appApiKeyReadonly.value = app.apiKey || "";
+        appApiKeyReadonlyWrap.classList.remove("d-none");
+        document.getElementById("appFormTitle").textContent = "Edit Application";
+        saveAppButton.textContent = "Save changes";
+        appModal.show();
+    }
+
+    function openDeleteApp(app) {
+        pendingDeleteApp = app;
+        document.getElementById("deleteAppName").textContent = app.appName;
+        if ((app.connectionCount ?? 0) > 0) {
+            deleteAppConnCount.textContent = String(app.connectionCount);
+            deleteAppConnWarn.classList.remove("d-none");
+        }
+        else {
+            deleteAppConnCount.textContent = "";
+            deleteAppConnWarn.classList.add("d-none");
+        }
+        deleteAppNameInput.value = "";
+        confirmAppDeleteButton.disabled = true;
+        deleteAppError.textContent = "";
+        deleteAppError.classList.add("d-none");
+        deleteAppModal.show();
+    }
+
+    function resetDbConnForm() {
+        editingConn = null;
+        dbConnForm.reset();
+        dbConnAppLabel.textContent = selectedApp?.appName || "";
+        dbConnEnv.value = (selectedApp?.environment || "D").toUpperCase();
+        dbConnModeBuilder.checked = true;
+        dbConnAuthType.value = "trusted";
+        dbConnTrustCert.checked = true;
+        dbConnPrimary.checked = false;
+        dbConnActive.checked = true;
+        dbConnSqlPassword.value = "";
+        dbConnRawInput.value = "";
+        document.getElementById("appDbConnFormTitle").textContent = "New Database Connection";
+        saveDbConnButton.textContent = "Create connection";
+        dbConnFormStatus.textContent = "";
+        dbConnFormStatus.classList.add("d-none");
+        saveDbConnButton.disabled = false;
+        cancelDbConnButton.disabled = false;
+        closeDbConnButton.disabled = false;
+        syncDbConnModeUi();
+    }
+
+    async function openEditDbConn(connectionId, btn) {
+        btn.disabled = true;
+        appConnectionStatus.classList.add("d-none");
+        resetDbConnForm();
+        try {
+            const conn = await su.api.getDbConnection(workspace, connectionId);
+            editingConn = conn;
+            dbConnAppLabel.textContent = conn.appName || selectedApp?.appName || "";
+            dbConnName.value = conn.connectionName;
+            dbConnEnv.value = (conn.environment || "D").toUpperCase();
+            if (conn.inputMode === "raw")
+                dbConnModeRaw.checked = true;
+            else
+                dbConnModeBuilder.checked = true;
+            dbConnServer.value = conn.serverName || "";
+            dbConnDatabase.value = conn.databaseName || "";
+            dbConnAuthType.value = conn.authType || "trusted";
+            dbConnSqlUser.value = conn.sqlUserName || "";
+            dbConnSqlPassword.value = "";
+            dbConnTrustCert.checked = conn.trustServerCertificate !== false;
+            dbConnRawInput.value = "";
+            dbConnPrimary.checked = !!conn.isPrimary;
+            dbConnActive.checked = !!conn.isActive;
+            document.getElementById("appDbConnFormTitle").textContent = "Edit Database Connection";
+            saveDbConnButton.textContent = "Save changes";
+            syncDbConnModeUi();
+            dbConnModal.show();
+        }
+        catch (error) {
+            setAlert(appConnectionStatus, error instanceof Error ? error.message : "Unable to load connection.", "danger");
+        }
+        finally {
+            btn.disabled = false;
+        }
+    }
+
+    function openDeleteDbConn(conn) {
+        pendingDeleteConn = conn;
+        document.getElementById("deleteAppDbConnName").textContent = conn.connectionName;
+        deleteConnNameInput.value = "";
+        confirmConnDeleteButton.disabled = true;
+        deleteConnError.textContent = "";
+        deleteConnError.classList.add("d-none");
+        deleteConnModal.show();
+    }
+
+    async function loadApps() {
+        appList.textContent = "Loading applications...";
+        try {
+            allApps = await su.api.listApps(workspace);
+            if (selectedApp) {
+                selectedApp = allApps.find(a => a.appId === selectedApp.appId) || null;
+                if (!selectedApp)
+                    connectionsPanel.classList.add("d-none");
+            }
+            renderApps();
+            if (!isSuc && allApps.length > 0 && !selectedApp) {
+                await openAppConnections(allApps[0]);
+            }
+        }
+        catch (error) {
+            appList.textContent = error instanceof Error ? error.message : "Unable to load applications.";
+            throw error;
+        }
+    }
+
+    document.getElementById("createAppButton").onclick = function() {
+        appStatus.classList.add("d-none");
+        resetAppForm();
+        appModal.show();
+    };
+    cancelAppFormButton.onclick = () => appModal.hide();
+    closeAppModalButton.onclick = () => appModal.hide();
+    appModalElement.addEventListener("shown.bs.modal", () => appNameInput.focus());
+    appModalElement.addEventListener("hidden.bs.modal", resetAppForm);
+
+    appForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        appStatus.classList.add("d-none");
+        appFormStatus.classList.add("d-none");
+        saveAppButton.disabled = true;
+        cancelAppFormButton.disabled = true;
+        closeAppModalButton.disabled = true;
+        try {
+            const payload = {
+                appName: appNameInput.value.trim(),
+                environment: appEnvInput.value,
+                isActive: appActiveInput.checked
+            };
+            const wasEditing = editingApp !== null;
+            const saved = wasEditing
+                ? await su.api.updateApp(workspace, editingApp.appId, payload)
+                : await su.api.createApp(workspace, payload);
+            appModal.hide();
+            setAlert(appStatus, `${wasEditing ? "Updated" : "Created"} application "${saved.appName}".`, "success");
+            await loadApps();
+            const refreshed = allApps.find(a => a.appId === saved.appId);
+            if (refreshed)
+                await openAppConnections(refreshed);
+        }
+        catch (error) {
+            setAlert(appFormStatus, error instanceof Error ? error.message : "Unable to save application.", "danger");
+        }
+        finally {
+            saveAppButton.disabled = false;
+            cancelAppFormButton.disabled = false;
+            closeAppModalButton.disabled = false;
+        }
+    });
+
+    deleteAppModalElement.addEventListener("shown.bs.modal", () => deleteAppNameInput.focus());
+    deleteAppNameInput.addEventListener("input", () => {
+        confirmAppDeleteButton.disabled = !pendingDeleteApp || deleteAppNameInput.value !== pendingDeleteApp.appName;
+    });
+    document.getElementById("deleteAppForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+        if (!pendingDeleteApp || deleteAppNameInput.value !== pendingDeleteApp.appName)
+            return;
+        const app = pendingDeleteApp;
+        confirmAppDeleteButton.disabled = true;
+        cancelAppDeleteButton.disabled = true;
+        closeAppDeleteButton.disabled = true;
+        deleteAppNameInput.disabled = true;
+        deleteAppError.classList.add("d-none");
+        try {
+            await su.api.deleteApp(workspace, app.appId, deleteAppNameInput.value);
+            deleteAppModal.hide();
+            if (selectedApp && selectedApp.appId === app.appId) {
+                selectedApp = null;
+                connectionsPanel.classList.add("d-none");
+            }
+            setAlert(appStatus, `Deleted application "${app.appName}".`, "success");
+            await loadApps();
+        }
+        catch (error) {
+            deleteAppError.textContent = error instanceof Error ? error.message : "Unable to delete application.";
+            deleteAppError.classList.remove("d-none");
+        }
+        finally {
+            confirmAppDeleteButton.disabled = !pendingDeleteApp || deleteAppNameInput.value !== pendingDeleteApp.appName;
+            cancelAppDeleteButton.disabled = false;
+            closeAppDeleteButton.disabled = false;
+            deleteAppNameInput.disabled = false;
+        }
+    });
+    deleteAppModalElement.addEventListener("hidden.bs.modal", () => {
+        pendingDeleteApp = null;
+        deleteAppNameInput.value = "";
+        deleteAppNameInput.disabled = false;
+        confirmAppDeleteButton.disabled = true;
+        cancelAppDeleteButton.disabled = false;
+        closeAppDeleteButton.disabled = false;
+        deleteAppError.classList.add("d-none");
+        deleteAppConnWarn.classList.add("d-none");
+    });
+
+    document.getElementById("closeAppConnectionsPanel").onclick = function() {
+        selectedApp = null;
+        connectionsPanel.classList.add("d-none");
+        renderApps();
+    };
+
+    document.getElementById("createAppConnectionButton").onclick = function() {
+        if (!selectedApp)
+            return;
+        appConnectionStatus.classList.add("d-none");
+        resetDbConnForm();
+        dbConnModal.show();
+    };
+    cancelDbConnButton.onclick = () => dbConnModal.hide();
+    closeDbConnButton.onclick = () => dbConnModal.hide();
+    dbConnModalElement.addEventListener("shown.bs.modal", () => dbConnName.focus());
+    dbConnModalElement.addEventListener("hidden.bs.modal", resetDbConnForm);
+
+    [dbConnModeBuilder, dbConnModeRaw, dbConnAuthType, dbConnTrustCert].forEach(el =>
+        el.addEventListener("change", syncDbConnModeUi)
+    );
+    [dbConnServer, dbConnDatabase, dbConnSqlUser, dbConnSqlPassword].forEach(el =>
+        el.addEventListener("input", () => {
+            if (dbConnModeBuilder.checked)
+                dbConnPreview.value = buildConnectionString(true);
+        })
+    );
+
+    dbConnForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        if (!selectedApp)
+            return;
+        appConnectionStatus.classList.add("d-none");
+        dbConnFormStatus.classList.add("d-none");
+
+        const isBuilder = dbConnModeBuilder.checked;
+        const isEditing = editingConn !== null;
+        let plainConnStr = null;
+
+        if (isBuilder) {
+            const auth = dbConnAuthType.value;
+            const sqlChanged = isEditing && (
+                (editingConn.inputMode !== "builder") ||
+                (editingConn.serverName || "") !== dbConnServer.value.trim() ||
+                (editingConn.databaseName || "") !== dbConnDatabase.value.trim() ||
+                (editingConn.authType || "") !== auth ||
+                (editingConn.sqlUserName || "") !== dbConnSqlUser.value.trim() ||
+                (editingConn.trustServerCertificate !== false) !== dbConnTrustCert.checked
+            );
+
+            if (auth === "trusted") {
+                plainConnStr = buildConnectionString(false);
+            }
+            else {
+                if (dbConnSqlPassword.value) {
+                    plainConnStr = buildConnectionString(false);
+                }
+                else if (!isEditing || sqlChanged) {
+                    setAlert(dbConnFormStatus, "Please enter the SQL password to encrypt the updated connection string.", "danger");
+                    dbConnSqlPassword.focus();
+                    return;
+                }
+            }
+        }
+        else {
+            const raw = dbConnRawInput.value.trim();
+            if (raw) {
+                plainConnStr = raw;
+            }
+            else if (!isEditing) {
+                setAlert(dbConnFormStatus, "Connection string is required.", "danger");
+                dbConnRawInput.focus();
+                return;
+            }
+        }
+
+        saveDbConnButton.disabled = true;
+        cancelDbConnButton.disabled = true;
+        closeDbConnButton.disabled = true;
+        try {
+            const payload = {
+                appId: selectedApp.appId,
+                connectionName: dbConnName.value.trim(),
+                environment: dbConnEnv.value,
+                inputMode: isBuilder ? "builder" : "raw",
+                serverName: isBuilder ? dbConnServer.value.trim() : null,
+                databaseName: isBuilder ? dbConnDatabase.value.trim() : null,
+                authType: isBuilder ? dbConnAuthType.value : null,
+                sqlUserName: isBuilder && dbConnAuthType.value === "sql" ? dbConnSqlUser.value.trim() : null,
+                trustServerCertificate: isBuilder ? dbConnTrustCert.checked : true,
+                isPrimary: dbConnPrimary.checked,
+                isActive: dbConnActive.checked,
+                connStr: null,
+                plainConnStr
+            };
+            const saved = isEditing
+                ? await su.api.updateDbConnection(workspace, editingConn.connectionId, payload)
+                : await su.api.createDbConnection(workspace, payload);
+            dbConnModal.hide();
+            setAlert(appConnectionStatus, `${isEditing ? "Updated" : "Created"} database connection "${saved.connectionName}".`, "success");
+            await loadApps();
+            if (selectedApp)
+                await openAppConnections(selectedApp);
+        }
+        catch (error) {
+            setAlert(dbConnFormStatus, error instanceof Error ? error.message : "Unable to save database connection.", "danger");
+        }
+        finally {
+            saveDbConnButton.disabled = false;
+            cancelDbConnButton.disabled = false;
+            closeDbConnButton.disabled = false;
+        }
+    });
+
+    deleteConnModalElement.addEventListener("shown.bs.modal", () => deleteConnNameInput.focus());
+    deleteConnNameInput.addEventListener("input", () => {
+        confirmConnDeleteButton.disabled = !pendingDeleteConn || deleteConnNameInput.value !== pendingDeleteConn.connectionName;
+    });
+    document.getElementById("deleteAppDbConnForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+        if (!pendingDeleteConn || deleteConnNameInput.value !== pendingDeleteConn.connectionName)
+            return;
+        const conn = pendingDeleteConn;
+        confirmConnDeleteButton.disabled = true;
+        cancelConnDeleteButton.disabled = true;
+        closeConnDeleteButton.disabled = true;
+        deleteConnNameInput.disabled = true;
+        deleteConnError.classList.add("d-none");
+        try {
+            await su.api.deleteDbConnection(workspace, conn.connectionId, deleteConnNameInput.value);
+            deleteConnModal.hide();
+            setAlert(appConnectionStatus, `Deleted database connection "${conn.connectionName}".`, "success");
+            await loadApps();
+            if (selectedApp)
+                await openAppConnections(selectedApp);
+        }
+        catch (error) {
+            deleteConnError.textContent = error instanceof Error ? error.message : "Unable to delete database connection.";
+            deleteConnError.classList.remove("d-none");
+        }
+        finally {
+            confirmConnDeleteButton.disabled = !pendingDeleteConn || deleteConnNameInput.value !== pendingDeleteConn.connectionName;
+            cancelConnDeleteButton.disabled = false;
+            closeConnDeleteButton.disabled = false;
+            deleteConnNameInput.disabled = false;
+        }
+    });
+    deleteConnModalElement.addEventListener("hidden.bs.modal", () => {
+        pendingDeleteConn = null;
+        deleteConnNameInput.value = "";
+        deleteConnNameInput.disabled = false;
+        confirmConnDeleteButton.disabled = true;
+        cancelConnDeleteButton.disabled = false;
+        closeConnDeleteButton.disabled = false;
+        deleteConnError.classList.add("d-none");
+    });
+
+    appSearchInput.addEventListener("input", renderApps);
+    appEnvFilter.addEventListener("change", renderApps);
+
+    loadApps().catch(error => setAlert(appStatus, error.message, "danger"));
+};
+</script>

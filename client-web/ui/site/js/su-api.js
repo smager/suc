@@ -18,6 +18,49 @@
         }
     };
 
+    const resourceActionCodes = {
+        SUC: {
+            list: "RE-A165-CA18",
+            detail: "RE-43F4-D67C",
+            save: "RE-D25D-650B",
+            delete: "RE-DBF0-EB5E"
+        },
+        SUS: {
+            list: "RE-A404-F115",
+            detail: "RE-3FF4-0F89",
+            save: "RE-04BA-5524",
+            delete: "RE-B36B-9DCF"
+        }
+    };
+
+    const appActionCodes = {
+        SUC: {
+            list: "AP-8B05-EE1A",
+            detail: "AP-41CF-8CA1",
+            save: "AP-C578-A9D9",
+            delete: "AP-088C-F20B"
+        },
+        SUS: {
+            list: "AP-7B51-F0BA",
+            detail: "AP-2E93-B5C3"
+        }
+    };
+
+    const dbConnectionActionCodes = {
+        SUC: {
+            list: "DB-3521-379F",
+            detail: "DB-B4C5-E391",
+            save: "DB-D4EF-9FE5",
+            delete: "DB-7772-0C0F"
+        },
+        SUS: {
+            list: "DB-B8D4-7661",
+            detail: "DB-38BD-449B",
+            save: "DB-93A8-2616",
+            delete: "DB-E426-E0A4"
+        }
+    };
+
     const buildHeaders = () => {
 
         const headers = {
@@ -147,17 +190,191 @@
             return await this.requestComponentAction(workspace, "delete", { componentId, name });
         }
 
+        ,async listResources(workspace) {
+            const result = await this.requestResourceAction(workspace, "list");
+            return this.componentRows(result, 0);
+        }
+
+        ,async getResource(workspace, resourceId) {
+            const result = await this.requestResourceAction(workspace, "detail", { resourceId });
+            const resource = this.componentRows(result, 0)[0];
+            if (!resource)
+                throw new Error("Resource not found.");
+            return {
+                ...resource,
+                components: this.componentRows(result, 1)
+            };
+        }
+
+        ,async createResource(workspace, request) {
+            return await this.requestResourceAction(workspace, "save", request);
+        }
+
+        ,async updateResource(workspace, resourceId, request) {
+            return await this.requestResourceAction(workspace, "save", { ...request, resourceId });
+        }
+
+        ,async deleteResource(workspace, resourceId, name) {
+            return await this.requestResourceAction(workspace, "delete", { resourceId, name });
+        }
+
+        ,async encryptText(workspace, plainText) {
+            const clientInfo = su.getClientConfig();
+            if (!clientInfo.apiUrl)
+                throw new Error("The API URL is not configured.");
+            const url = clientInfo.apiUrl.replace(/\/+$/, "") + "/app/encrypt";
+            const send = () => fetch(url, {
+                method: "POST",
+                headers: buildHeaders(),
+                body: JSON.stringify({ body: plainText })
+            });
+
+            let response = await send();
+            if (response.status === 401) {
+                await this.refreshComponentAccessToken(workspace);
+                response = await send();
+                if (response.status === 401)
+                    throw new Error("Your session has expired. Please sign in again.");
+            }
+
+            const text = await response.text();
+            if (!response.ok)
+                throw new Error(text || `Unable to encrypt connection string (HTTP ${response.status}).`);
+            if (!text)
+                throw new Error("Encryption returned an empty response.");
+            try {
+                const parsed = JSON.parse(text);
+                return typeof parsed === "string" ? parsed : text;
+            }
+            catch {
+                return text;
+            }
+        }
+
+        ,async listApps(workspace) {
+            const result = await this.requestAppAction(workspace, "list");
+            return this.componentRows(result, 0);
+        }
+
+        ,async getApp(workspace, appId) {
+            const result = await this.requestAppAction(workspace, "detail", { appId });
+            const app = this.componentRows(result, 0)[0];
+            if (!app)
+                throw new Error("Application not found.");
+            return {
+                ...app,
+                connections: this.componentRows(result, 1)
+            };
+        }
+
+        ,async createApp(workspace, request) {
+            return await this.requestAppAction(workspace, "save", request);
+        }
+
+        ,async updateApp(workspace, appId, request) {
+            return await this.requestAppAction(workspace, "save", { ...request, appId });
+        }
+
+        ,async deleteApp(workspace, appId, name) {
+            return await this.requestAppAction(workspace, "delete", { appId, name });
+        }
+
+        ,async listDbConnections(workspace, appId = null) {
+            const params = appId ? { appId } : {};
+            const result = await this.requestDbConnectionAction(workspace, "list", params);
+            return this.componentRows(result, 0);
+        }
+
+        ,async getDbConnection(workspace, connectionId) {
+            const result = await this.requestDbConnectionAction(workspace, "detail", { connectionId });
+            const connection = this.componentRows(result, 0)[0];
+            if (!connection)
+                throw new Error("Database connection not found.");
+            return connection;
+        }
+
+        ,async createDbConnection(workspace, request) {
+            const payload = { ...request };
+            if (payload.plainConnStr) {
+                payload.connStr = await this.encryptText(workspace, payload.plainConnStr);
+            }
+            delete payload.plainConnStr;
+            return await this.requestDbConnectionAction(workspace, "save", payload);
+        }
+
+        ,async updateDbConnection(workspace, connectionId, request) {
+            const payload = { ...request, connectionId };
+            if (payload.plainConnStr) {
+                payload.connStr = await this.encryptText(workspace, payload.plainConnStr);
+            }
+            delete payload.plainConnStr;
+            return await this.requestDbConnectionAction(workspace, "save", payload);
+        }
+
+        ,async deleteDbConnection(workspace, connectionId, name) {
+            return await this.requestDbConnectionAction(workspace, "delete", { connectionId, name });
+        }
+
+        ,async requestAppAction(workspace, action, parameters = {}) {
+            const actionCode = appActionCodes[workspace]?.[action];
+            if (!actionCode)
+                throw new Error("This application action is not available in your workspace.");
+            return await this.requestStudioAction(
+                workspace,
+                actionCode,
+                parameters,
+                "The application request could not be completed.",
+                "The application action returned an empty response."
+            );
+        }
+
+        ,async requestDbConnectionAction(workspace, action, parameters = {}) {
+            const actionCode = dbConnectionActionCodes[workspace]?.[action];
+            if (!actionCode)
+                throw new Error("The database connection action is not configured.");
+            return await this.requestStudioAction(
+                workspace,
+                actionCode,
+                parameters,
+                "The database connection request could not be completed.",
+                "The database connection action returned an empty response."
+            );
+        }
+
         ,componentRows(result, index) {
             if (!Array.isArray(result) || !Array.isArray(result[index]))
-                throw new Error("The component action returned an invalid response.");
+                throw new Error("The action returned an invalid response.");
             return result[index];
         }
 
+        ,async requestResourceAction(workspace, action, parameters = {}) {
+            const actionCode = resourceActionCodes[workspace]?.[action];
+            if (!actionCode)
+                throw new Error("The resource action is not configured.");
+            return await this.requestStudioAction(
+                workspace,
+                actionCode,
+                parameters,
+                "The resource request could not be completed.",
+                "The resource action returned an empty response."
+            );
+        }
+
         ,async requestComponentAction(workspace, action, parameters = {}) {
-            const url = this.getComponentDataUrl(workspace);
             const actionCode = componentActionCodes[workspace]?.[action];
             if (!actionCode)
                 throw new Error("The component action is not configured.");
+            return await this.requestStudioAction(
+                workspace,
+                actionCode,
+                parameters,
+                "The component request could not be completed.",
+                "The component action returned an empty response."
+            );
+        }
+
+        ,async requestStudioAction(workspace, actionCode, parameters = {}, fallbackError, emptyError) {
+            const url = this.getComponentDataUrl(workspace);
             const send = () => fetch(url, {
                 method: "POST",
                 headers: buildHeaders(),
@@ -174,9 +391,9 @@
 
             const result = await this.readResponse(response);
             if (!result.ok)
-                throw new Error(result.errMsg || result.msg || "The component request could not be completed.");
+                throw new Error(result.errMsg || result.msg || fallbackError);
             if (result.result === null || result.result === undefined)
-                throw new Error("The component action returned an empty response.");
+                throw new Error(emptyError);
             return result.result;
         }
 

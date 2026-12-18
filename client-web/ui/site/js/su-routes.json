@@ -55,5 +55,29 @@
     {
         "page": "suc-components",
         "view": "components"
+    },
+    {
+        "page": "sus-resources",
+        "view": "resources"
+    },
+    {
+        "page": "suc-resources",
+        "view": "resources"
+    },
+    {
+        "page": "sus-applications",
+        "view": "applications"
+    },
+    {
+        "page": "suc-applications",
+        "view": "applications"
+    },
+    {
+        "page": "sus-database-connections",
+        "view": "database-connections"
+    },
+    {
+        "page": "suc-database-connections",
+        "view": "database-connections"
     }
 ]

@@ -23,7 +23,8 @@
         }
 
         async load(url) {
-            const response = await fetch(url);
+            const separator = url.includes("?") ? "&" : "?";
+            const response = await fetch(`${url}${separator}t=${Date.now()}`);
             const routes = await response.json();
             this.routes(routes);
             return this;

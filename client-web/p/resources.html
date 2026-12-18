@@ -1,0 +1,676 @@
+<div class="layout">
+    <div class="sidebar">
+        <div class="logo">
+            <a href="/">SmagerUp</a>
+        </div>
+        <div class="nav-group open">
+            <div class="nav-title">
+                <span>Workspace</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+            <div class="nav-body">
+                <a id="resourcesDashboardLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a id="resourcesComponentsLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-puzzle-piece"></i>
+                    <span>Components</span>
+                </a>
+                <a id="resourcesNavLink" class="nav-item active" href="#">
+                    <i class="fa-solid fa-file-code"></i>
+                    <span>Resources</span>
+                </a>
+                <a id="resourcesAppsLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-cubes"></i>
+                    <span>Applications</span>
+                </a>
+                <a id="resourcesDbConnectionsLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-database"></i>
+                    <span>Database Connections</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-content">
+        <header class="topbar">
+            <button id="resourcesSidebarToggle" class="btn btn-link btn-sidebar-toggle fs-4 p-0 me-3" aria-label="Toggle sidebar">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div>
+                <h2>Resources</h2>
+                <small id="resourcesWelcome">Create and manage standalone HTML, JS, CSS, JSON, XML, and text resources independently of components.</small>
+            </div>
+            <div class="top-right">
+                <div class="user">
+                    <button class="btn btn-dark dropdown-toggle" data-bs-toggle="dropdown">
+                        <span id="resourcesDeveloperName">Developer</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item text-danger" href="#/login" id="resourcesLogout">Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+            <div id="resourceStatus" class="alert d-none" role="status" aria-live="polite"></div>
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <input id="resourceSearchInput" class="form-control w-auto" type="search" placeholder="Search resources..." aria-label="Search resources">
+                    <select id="resourceFilterType" class="form-select w-auto" aria-label="Filter resources by type">
+                        <option value="">All types</option>
+                        <option value="html">HTML</option>
+                        <option value="js">JavaScript</option>
+                        <option value="css">CSS</option>
+                        <option value="json">JSON</option>
+                        <option value="xml">XML</option>
+                        <option value="txt">Text</option>
+                    </select>
+                    <select id="resourceFilterSharing" class="form-select w-auto" aria-label="Filter resources by sharing">
+                        <option value="">All visibility</option>
+                        <option value="shared">Shared</option>
+                        <option value="private">Private</option>
+                    </select>
+                </div>
+                <button id="createResourceButton" class="btn btn-primary" type="button">
+                    <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> Create Resource
+                </button>
+            </div>
+
+            <section id="savedResourcesSection">
+                <div id="standaloneResourceList" aria-live="polite"></div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div class="modal fade" id="resourceModal" tabindex="-1" aria-labelledby="resourceFormTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="resourceFormTitle">Create a resource</h5>
+                <button id="closeResourceModal" type="button" class="btn-close" aria-label="Close"></button>
+            </div>
+            <form id="resourceForm" class="modal-body d-block">
+                <div id="resourceFormStatus" class="alert d-none" role="alert" aria-live="polite"></div>
+                <p>Resources exist independently of components. Mark a resource as shared if you want it selectable in Component Studio.</p>
+
+                <div id="resourceLinkedComponentsInfo" class="alert alert-info d-none"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label" for="standaloneResourceName">Resource name</label>
+                        <input id="standaloneResourceName" class="form-control" maxlength="30" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="standaloneResourceType">Resource type</label>
+                        <select id="standaloneResourceType" class="form-select" required>
+                            <option value="html">HTML</option>
+                            <option value="js">JavaScript</option>
+                            <option value="css">CSS</option>
+                            <option value="json">JSON</option>
+                            <option value="xml">XML</option>
+                            <option value="txt">Text</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="standaloneResourceVersion">Version</label>
+                        <input id="standaloneResourceVersion" class="form-control" type="number" min="1" step="1" value="1" required>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="form-check">
+                            <input id="standaloneResourceShared" class="form-check-input" type="checkbox" checked>
+                            <label class="form-check-label" for="standaloneResourceShared">Share with other components</label>
+                        </div>
+                        <small id="standaloneResourceShareHelp" class="text-muted">Shared resources can be attached by components in Component Studio.</small>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="standaloneResourceBody">Resource body</label>
+                        <textarea id="standaloneResourceBody" class="form-control font-monospace" rows="12" required></textarea>
+                    </div>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button id="cancelResourceForm" class="btn btn-outline-secondary" type="button">Cancel</button>
+                <button id="saveResourceButton" class="btn btn-primary" type="submit" form="resourceForm">Create resource</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="unshareStandaloneResourceModal" tabindex="-1" aria-labelledby="unshareStandaloneResourceTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="unshareStandaloneResourceForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="unshareStandaloneResourceTitle">Stop sharing resource?</h5>
+                    <button id="closeUnshareStandaloneResource" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body d-block">
+                    <p>When you save this resource, <strong id="unshareStandaloneResourceName"></strong> will become private and be unlinked from all components and their local includes. To confirm, type the resource name exactly.</p>
+                    <label class="form-label" for="unshareStandaloneResourceNameInput">Resource name</label>
+                    <input id="unshareStandaloneResourceNameInput" class="form-control" autocomplete="off" required>
+                </div>
+                <div class="modal-footer">
+                    <button id="cancelUnshareStandaloneResource" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button id="confirmUnshareStandaloneResource" type="submit" class="btn btn-danger" disabled>Stop sharing</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteResourceModal" tabindex="-1" aria-labelledby="deleteResourceTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="deleteResourceForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteResourceTitle">Delete resource?</h5>
+                    <button id="closeResourceDelete" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body d-block">
+                    <p>Deleting a resource removes it from this workspace. <span id="deleteResourceUsageWarning" class="d-none">It will also be unlinked from <strong id="deleteResourceUsageCount"></strong> component(s). </span>To confirm, type <strong id="deleteResourceName"></strong> exactly.</p>
+                    <label class="form-label" for="deleteResourceNameInput">Resource name</label>
+                    <input id="deleteResourceNameInput" class="form-control" autocomplete="off" required>
+                    <div id="deleteResourceError" class="alert alert-danger d-none mt-3 mb-0" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button id="cancelResourceDelete" type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button id="confirmResourceDelete" type="submit" class="btn btn-danger" disabled>
+                        <i class="fa-solid fa-xmark me-1" aria-hidden="true"></i> Delete resource
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer class="footer">
+    <div class="footer-content">
+        <span>SmagerUp resource workspace</span>
+    </div>
+</footer>
+
+<script>
+su.pageReady = function() {
+    const workspace = su.router.current().page.name === "suc-resources" ? "SUC" : "SUS";
+    const developerType = localStorage.getItem("developer_type");
+    const dashboardRoute = workspace === "SUC" ? "#/suc-dashboard" : "#/sus-dashboard";
+
+    if (developerType !== workspace) {
+        location.hash = developerType === "SUC"
+            ? "#/suc-dashboard"
+            : developerType === "SUS"
+                ? "#/sus-dashboard"
+                : "#/login";
+        return;
+    }
+
+    document.getElementById("resourcesDashboardLink").href = dashboardRoute;
+    document.getElementById("resourcesComponentsLink").href = `#/${workspace.toLowerCase()}-components`;
+    document.getElementById("resourcesNavLink").href = `#/${workspace.toLowerCase()}-resources`;
+    document.getElementById("resourcesAppsLink").href = `#/${workspace.toLowerCase()}-applications`;
+    document.getElementById("resourcesDbConnectionsLink").href = `#/${workspace.toLowerCase()}-database-connections`;
+    document.getElementById("resourcesDeveloperName").textContent =
+        localStorage.getItem("developer_name") || `${workspace} Developer`;
+
+    document.getElementById("resourcesLogout").onclick = function(event) {
+        event.preventDefault();
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        localStorage.removeItem("user");
+        localStorage.removeItem("developer_type");
+        localStorage.removeItem("developer_name");
+        location.hash = "#/login";
+    };
+
+    document.querySelectorAll(".nav-title").forEach(title => {
+        title.onclick = function() {
+            this.parentElement.classList.toggle("open");
+        };
+    });
+
+    const layout = document.querySelector(".layout");
+    document.getElementById("resourcesSidebarToggle").onclick = function() {
+        layout.classList.toggle("collapsed");
+    };
+
+    const status = document.getElementById("resourceStatus");
+    const listContainer = document.getElementById("standaloneResourceList");
+    const searchInput = document.getElementById("resourceSearchInput");
+    const typeFilter = document.getElementById("resourceFilterType");
+    const sharingFilter = document.getElementById("resourceFilterSharing");
+
+    const form = document.getElementById("resourceForm");
+    const formStatus = document.getElementById("resourceFormStatus");
+    const linkedInfo = document.getElementById("resourceLinkedComponentsInfo");
+    const nameInput = document.getElementById("standaloneResourceName");
+    const typeInput = document.getElementById("standaloneResourceType");
+    const versionInput = document.getElementById("standaloneResourceVersion");
+    const sharedCheckbox = document.getElementById("standaloneResourceShared");
+    const shareHelp = document.getElementById("standaloneResourceShareHelp");
+    const bodyInput = document.getElementById("standaloneResourceBody");
+    const saveButton = document.getElementById("saveResourceButton");
+    const cancelFormButton = document.getElementById("cancelResourceForm");
+    const closeModalButton = document.getElementById("closeResourceModal");
+
+    const resourceModalElement = document.getElementById("resourceModal");
+    const resourceModal = new bootstrap.Modal(resourceModalElement, { backdrop: "static", keyboard: false });
+
+    const unshareModalElement = document.getElementById("unshareStandaloneResourceModal");
+    const unshareModal = new bootstrap.Modal(unshareModalElement, { backdrop: "static", keyboard: false });
+    const unshareNameInput = document.getElementById("unshareStandaloneResourceNameInput");
+    const confirmUnshareButton = document.getElementById("confirmUnshareStandaloneResource");
+
+    const deleteModalElement = document.getElementById("deleteResourceModal");
+    const deleteModal = new bootstrap.Modal(deleteModalElement, { backdrop: "static", keyboard: false });
+    const deleteNameInput = document.getElementById("deleteResourceNameInput");
+    const confirmDeleteButton = document.getElementById("confirmResourceDelete");
+    const cancelDeleteButton = document.getElementById("cancelResourceDelete");
+    const closeDeleteButton = document.getElementById("closeResourceDelete");
+    const deleteError = document.getElementById("deleteResourceError");
+    const deleteUsageWarning = document.getElementById("deleteResourceUsageWarning");
+    const deleteUsageCount = document.getElementById("deleteResourceUsageCount");
+
+    let allResources = [];
+    let editingResource = null;
+    let unshareConfirmationName = null;
+    let pendingDeleteResource = null;
+
+    function setStatus(message, kind) {
+        status.textContent = message;
+        status.className = `alert alert-${kind}`;
+        status.classList.remove("d-none");
+    }
+
+    function setFormStatus(message, kind) {
+        formStatus.textContent = message;
+        formStatus.className = `alert alert-${kind}`;
+        formStatus.classList.remove("d-none");
+    }
+
+    function getFilteredResources() {
+        const query = searchInput.value.trim().toLowerCase();
+        const type = typeFilter.value;
+        const sharing = sharingFilter.value;
+        return allResources.filter(resource => {
+            if (query && !resource.name.toLowerCase().includes(query))
+                return false;
+            if (type && resource.type.toLowerCase() !== type)
+                return false;
+            if (sharing === "shared" && !resource.isShared)
+                return false;
+            if (sharing === "private" && resource.isShared)
+                return false;
+            return true;
+        });
+    }
+
+    function renderResources() {
+        const resources = getFilteredResources();
+        listContainer.replaceChildren();
+        if (!resources.length) {
+            const empty = document.createElement("div");
+            empty.className = "alert alert-light border";
+            empty.textContent = allResources.length
+                ? "No resources match the current filter."
+                : "No resources have been created in this workspace yet.";
+            listContainer.appendChild(empty);
+            return;
+        }
+
+        const tableWrapper = document.createElement("div");
+        tableWrapper.className = "table-responsive";
+        const table = document.createElement("table");
+        table.className = "table table-striped table-hover align-middle mb-0";
+        table.innerHTML = `
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Sharing</th>
+                    <th scope="col">Usage</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>`;
+        const tableBody = table.querySelector("tbody");
+
+        resources.forEach(resource => {
+            const row = document.createElement("tr");
+
+            const nameCell = document.createElement("th");
+            nameCell.scope = "row";
+            nameCell.textContent = resource.name;
+
+            const typeCell = document.createElement("td");
+            const typeBadge = document.createElement("span");
+            typeBadge.className = "badge text-bg-secondary";
+            typeBadge.textContent = (resource.type || "txt").toUpperCase();
+            typeCell.appendChild(typeBadge);
+
+            const versionCell = document.createElement("td");
+            versionCell.textContent = resource.resourceVersion;
+
+            const sharingCell = document.createElement("td");
+            const sharingBadge = document.createElement("span");
+            sharingBadge.className = resource.isShared
+                ? "badge text-bg-success"
+                : "badge text-bg-light border text-dark";
+            sharingBadge.textContent = resource.isShared ? "Shared" : "Private";
+            sharingCell.appendChild(sharingBadge);
+
+            const usageCell = document.createElement("td");
+            if (resource.componentCount > 0) {
+                usageCell.textContent = `${resource.componentCount} component(s)`;
+            }
+            else {
+                const standaloneBadge = document.createElement("span");
+                standaloneBadge.className = "badge text-bg-info";
+                standaloneBadge.textContent = "Standalone";
+                usageCell.appendChild(standaloneBadge);
+            }
+
+            const actionsCell = document.createElement("td");
+            actionsCell.className = "text-end";
+            const actions = document.createElement("div");
+            actions.className = "d-inline-flex gap-2";
+
+            const editButton = document.createElement("button");
+            editButton.className = "btn btn-sm btn-outline-primary";
+            editButton.type = "button";
+            editButton.title = `Edit ${resource.name}`;
+            editButton.setAttribute("aria-label", `Edit ${resource.name}`);
+            const editIcon = document.createElement("i");
+            editIcon.className = "fa-solid fa-pencil";
+            editIcon.setAttribute("aria-hidden", "true");
+            editButton.appendChild(editIcon);
+            editButton.onclick = function() {
+                editResource(resource.resourceId, editButton);
+            };
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "btn btn-sm btn-outline-danger";
+            deleteButton.type = "button";
+            deleteButton.title = `Delete ${resource.name}`;
+            deleteButton.setAttribute("aria-label", `Delete ${resource.name}`);
+            const deleteIcon = document.createElement("i");
+            deleteIcon.className = "fa-solid fa-xmark";
+            deleteIcon.setAttribute("aria-hidden", "true");
+            deleteButton.appendChild(deleteIcon);
+            deleteButton.onclick = function() {
+                openDeleteConfirmation(resource);
+            };
+
+            actions.append(editButton, deleteButton);
+            actionsCell.appendChild(actions);
+            row.append(nameCell, typeCell, versionCell, sharingCell, usageCell, actionsCell);
+            tableBody.appendChild(row);
+        });
+
+        tableWrapper.appendChild(table);
+        listContainer.appendChild(tableWrapper);
+    }
+
+    function resetResourceForm() {
+        editingResource = null;
+        unshareConfirmationName = null;
+        form.reset();
+        typeInput.value = typeFilter.value || "html";
+        versionInput.value = "1";
+        sharedCheckbox.checked = true;
+        sharedCheckbox.disabled = false;
+        shareHelp.textContent = "Shared resources can be attached by components in Component Studio.";
+        linkedInfo.textContent = "";
+        linkedInfo.classList.add("d-none");
+        document.getElementById("resourceFormTitle").textContent = "Create a resource";
+        saveButton.textContent = "Create resource";
+        formStatus.textContent = "";
+        formStatus.classList.add("d-none");
+        saveButton.disabled = false;
+        cancelFormButton.disabled = false;
+        closeModalButton.disabled = false;
+    }
+
+    async function editResource(resourceId, editButton) {
+        editButton.disabled = true;
+        status.classList.add("d-none");
+        resetResourceForm();
+        try {
+            const resource = await su.api.getResource(workspace, resourceId);
+            editingResource = resource;
+            nameInput.value = resource.name;
+            typeInput.value = (resource.type || "html").toLowerCase();
+            versionInput.value = resource.resourceVersion ?? 1;
+            sharedCheckbox.checked = !!resource.isShared;
+            bodyInput.value = resource.resourceBody || "";
+
+            const components = Array.isArray(resource.components) ? resource.components : [];
+            if (components.length > 0) {
+                const labels = components.map(c => `${c.name} (${c.componentType} v${c.version})`).join(", ");
+                linkedInfo.textContent = `Currently referenced by ${components.length} component(s): ${labels}.`;
+                linkedInfo.classList.remove("d-none");
+                if (resource.isShared && resource.canUnshare !== true) {
+                    sharedCheckbox.disabled = true;
+                    shareHelp.textContent = "Only the resource creator can stop sharing this resource in SUS.";
+                }
+                else if (resource.isShared) {
+                    shareHelp.textContent = "Unsharing removes this resource and its local includes from linked components when saved.";
+                }
+            }
+
+            document.getElementById("resourceFormTitle").textContent = "Edit resource";
+            saveButton.textContent = "Save changes";
+            resourceModal.show();
+        }
+        catch (error) {
+            setStatus(error instanceof Error ? error.message : "Unable to load the resource.", "danger");
+        }
+        finally {
+            editButton.disabled = false;
+        }
+    }
+
+    function openDeleteConfirmation(resource) {
+        pendingDeleteResource = resource;
+        document.getElementById("deleteResourceName").textContent = resource.name;
+        if (resource.componentCount > 0) {
+            deleteUsageCount.textContent = String(resource.componentCount);
+            deleteUsageWarning.classList.remove("d-none");
+        }
+        else {
+            deleteUsageCount.textContent = "";
+            deleteUsageWarning.classList.add("d-none");
+        }
+        deleteNameInput.value = "";
+        confirmDeleteButton.disabled = true;
+        deleteError.textContent = "";
+        deleteError.classList.add("d-none");
+        deleteModal.show();
+    }
+
+    async function deleteResource() {
+        if (!pendingDeleteResource || deleteNameInput.value !== pendingDeleteResource.name)
+            return;
+
+        const resource = pendingDeleteResource;
+        confirmDeleteButton.disabled = true;
+        cancelDeleteButton.disabled = true;
+        closeDeleteButton.disabled = true;
+        deleteNameInput.disabled = true;
+        deleteError.textContent = "";
+        deleteError.classList.add("d-none");
+        try {
+            await su.api.deleteResource(workspace, resource.resourceId, deleteNameInput.value);
+            deleteModal.hide();
+            setStatus(`Deleted "${resource.name}".`, "success");
+            try {
+                await loadResources();
+            }
+            catch (error) {
+                setStatus(`Deleted "${resource.name}", but the list could not be refreshed: ${error.message}`, "warning");
+            }
+            document.getElementById("savedResourcesSection").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        catch (error) {
+            deleteError.textContent = error instanceof Error ? error.message : "Unable to delete the resource.";
+            deleteError.classList.remove("d-none");
+        }
+        finally {
+            confirmDeleteButton.disabled = !pendingDeleteResource ||
+                deleteNameInput.value !== pendingDeleteResource.name;
+            cancelDeleteButton.disabled = false;
+            closeDeleteButton.disabled = false;
+            deleteNameInput.disabled = false;
+        }
+    }
+
+    async function loadResources() {
+        listContainer.textContent = "Loading resources...";
+        try {
+            allResources = await su.api.listResources(workspace);
+            renderResources();
+        }
+        catch (error) {
+            listContainer.textContent = error instanceof Error ? error.message : "Unable to load resources.";
+            throw error;
+        }
+    }
+
+    document.getElementById("createResourceButton").onclick = function() {
+        status.classList.add("d-none");
+        resetResourceForm();
+        resourceModal.show();
+    };
+    cancelFormButton.onclick = function() {
+        resourceModal.hide();
+    };
+    closeModalButton.onclick = function() {
+        resourceModal.hide();
+    };
+    resourceModalElement.addEventListener("shown.bs.modal", function() {
+        nameInput.focus();
+    });
+    resourceModalElement.addEventListener("hidden.bs.modal", resetResourceForm);
+
+    sharedCheckbox.addEventListener("change", function() {
+        if (!editingResource || !editingResource.isShared || (editingResource.componentCount || 0) === 0) {
+            unshareConfirmationName = null;
+            return;
+        }
+
+        if (sharedCheckbox.checked) {
+            unshareConfirmationName = null;
+            return;
+        }
+
+        sharedCheckbox.checked = true;
+        if (editingResource.canUnshare !== true) {
+            setFormStatus("Only the resource creator can stop sharing this resource in SUS.", "danger");
+            return;
+        }
+
+        document.getElementById("unshareStandaloneResourceName").textContent = editingResource.name;
+        unshareNameInput.value = "";
+        confirmUnshareButton.disabled = true;
+        unshareModal.show();
+    });
+
+    unshareModalElement.addEventListener("shown.bs.modal", function() {
+        unshareNameInput.focus();
+    });
+    unshareNameInput.addEventListener("input", function() {
+        confirmUnshareButton.disabled = !editingResource ||
+            unshareNameInput.value !== editingResource.name;
+    });
+    document.getElementById("unshareStandaloneResourceForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+        if (!editingResource || unshareNameInput.value !== editingResource.name)
+            return;
+        unshareConfirmationName = unshareNameInput.value;
+        sharedCheckbox.checked = false;
+        unshareModal.hide();
+    });
+    unshareModalElement.addEventListener("hidden.bs.modal", function() {
+        unshareNameInput.value = "";
+        confirmUnshareButton.disabled = true;
+        if (resourceModalElement.classList.contains("show"))
+            document.body.classList.add("modal-open");
+    });
+
+    deleteModalElement.addEventListener("shown.bs.modal", function() {
+        deleteNameInput.focus();
+    });
+    deleteNameInput.addEventListener("input", function() {
+        confirmDeleteButton.disabled = !pendingDeleteResource ||
+            deleteNameInput.value !== pendingDeleteResource.name;
+    });
+    document.getElementById("deleteResourceForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+        deleteResource();
+    });
+    deleteModalElement.addEventListener("hidden.bs.modal", function() {
+        pendingDeleteResource = null;
+        deleteNameInput.value = "";
+        deleteNameInput.disabled = false;
+        confirmDeleteButton.disabled = true;
+        cancelDeleteButton.disabled = false;
+        closeDeleteButton.disabled = false;
+        deleteError.textContent = "";
+        deleteError.classList.add("d-none");
+        deleteUsageWarning.classList.add("d-none");
+    });
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        status.classList.add("d-none");
+        formStatus.classList.add("d-none");
+
+        saveButton.disabled = true;
+        cancelFormButton.disabled = true;
+        closeModalButton.disabled = true;
+        try {
+            const request = {
+                name: nameInput.value.trim(),
+                type: typeInput.value,
+                resourceBody: bodyInput.value,
+                resourceVersion: Number(versionInput.value),
+                isShared: sharedCheckbox.checked,
+                unshareConfirmationName: unshareConfirmationName || null
+            };
+            const wasEditing = editingResource !== null;
+            const saved = wasEditing
+                ? await su.api.updateResource(workspace, editingResource.resourceId, request)
+                : await su.api.createResource(workspace, request);
+
+            const successMessage = `${wasEditing ? "Updated" : "Created"} resource "${saved.name}" (${saved.type.toUpperCase()}, v${saved.resourceVersion}).`;
+            resourceModal.hide();
+            setStatus(successMessage, "success");
+            try {
+                await loadResources();
+            }
+            catch (error) {
+                setStatus(`${successMessage} The resources list could not be refreshed: ${error.message}`, "warning");
+            }
+        }
+        catch (error) {
+            setFormStatus(error instanceof Error ? error.message : "Unable to save the resource.", "danger");
+        }
+        finally {
+            saveButton.disabled = false;
+            cancelFormButton.disabled = false;
+            closeModalButton.disabled = false;
+        }
+    });
+
+    searchInput.addEventListener("input", renderResources);
+    typeFilter.addEventListener("change", renderResources);
+    sharingFilter.addEventListener("change", renderResources);
+
+    loadResources().catch(error => setStatus(error.message, "danger"));
+};
+</script>

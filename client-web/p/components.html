@@ -17,6 +17,18 @@
                     <i class="fa-solid fa-puzzle-piece"></i>
                     <span>Components</span>
                 </a>
+                <a id="resourcesNavLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-file-code"></i>
+                    <span>Resources</span>
+                </a>
+                <a id="applicationsNavLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-cubes"></i>
+                    <span>Applications</span>
+                </a>
+                <a id="dbConnectionsNavLink" class="nav-item" href="#">
+                    <i class="fa-solid fa-database"></i>
+                    <span>Database Connections</span>
+                </a>
             </div>
         </div>
     </div>
@@ -226,6 +238,9 @@ su.pageReady = function() {
 
     document.getElementById("componentsDashboardLink").href = dashboardRoute;
     document.getElementById("componentsNavLink").href = `#/${workspace.toLowerCase()}-components`;
+    document.getElementById("resourcesNavLink").href = `#/${workspace.toLowerCase()}-resources`;
+    document.getElementById("applicationsNavLink").href = `#/${workspace.toLowerCase()}-applications`;
+    document.getElementById("dbConnectionsNavLink").href = `#/${workspace.toLowerCase()}-database-connections`;
     document.getElementById("componentsDeveloperName").textContent =
         localStorage.getItem("developer_name") || `${workspace} Developer`;
     document.getElementById("componentPriceField").classList.toggle("d-none", workspace !== "SUC");

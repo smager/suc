@@ -76,3 +76,13 @@ For a non-local site, `client-web/config.site.local.json` can override
 gitignored but is readable by browsers; do not put server secrets in it.
 Localhost continues to use `config.local.json` when present.
 
+## Standalone resource database actions
+
+Resources can also be managed independently of components through
+`ResourceActions.sql` and `RegisterResourceActions.sql` using the same SQLCMD
+variables (`Prefix`, `HasPrice`, and `SyncUserId`) as component actions.
+After registration, update `resourceActionCodes` in
+`client-web/ui/site/js/su-api.js` with the four `ResourceStudio` action codes
+for each database.
+
+
